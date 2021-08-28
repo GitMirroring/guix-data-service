@@ -428,6 +428,7 @@ WHERE job_id = $1")
       "es_ES.UTF-8"
       "fr_FR.UTF-8"
       "hu_HU.UTF-8"
+      "nl_NL.UTF-8"
       "pl_PL.UTF-8"
       "pt_BR.UTF-8"
       ;;"sr_SR.UTF-8"
