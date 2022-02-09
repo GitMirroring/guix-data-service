@@ -51,7 +51,7 @@
      ("guile-email" ,guile-email)
      ("guile-json" ,guile-json-4)
      ("guile-squee" ,guile-squee)
-     ("guile-fibers" ,guile-fibers)
+     ("guile-fibers" ,guile-fibers-1.1)
      ("guile-gcrypt" ,guile-gcrypt)
      ("guile-lzlib" ,guile-lzlib)
      ("guile-readline" ,guile-readline)

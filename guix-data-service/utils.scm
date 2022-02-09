@@ -54,39 +54,38 @@
 
 
 (define* (make-thread-pool-channel #:key (threads 8))
-  (parameterize (((@@ (fibers internal) current-fiber) #f))
-    (let ((channel (make-channel)))
-      (for-each
-       (lambda _
-         (call-with-new-thread
-          (lambda ()
-            (let loop ()
-              (match (get-message channel)
-                (((? channel? reply) . (? procedure? proc))
-                 (put-message
-                  reply
-                  (with-exception-handler
-                      (lambda (exn)
-                        (cons 'worker-thread-error exn))
-                    (lambda ()
-                      (with-exception-handler
-                          (lambda (exn)
-                            (simple-format
-                             (current-error-port)
-                             "worker thread: exception: ~A\n"
-                             exn)
-                            (backtrace)
-                            (raise-exception exn))
-                        (lambda ()
-                          (call-with-values
-                              proc
-                            (lambda vals
-                              vals)))))
-                    #:unwind? #t))
-                 (loop))
-                (_ #f))))))
-       (iota threads))
-      channel)))
+  (let ((channel (make-channel)))
+    (for-each
+     (lambda _
+       (call-with-new-thread
+        (lambda ()
+          (let loop ()
+            (match (get-message channel)
+              (((? channel? reply) . (? procedure? proc))
+               (put-message
+                reply
+                (with-exception-handler
+                    (lambda (exn)
+                      (cons 'worker-thread-error exn))
+                  (lambda ()
+                    (with-exception-handler
+                        (lambda (exn)
+                          (simple-format
+                           (current-error-port)
+                           "worker thread: exception: ~A\n"
+                           exn)
+                          (backtrace)
+                          (raise-exception exn))
+                      (lambda ()
+                        (call-with-values
+                            proc
+                          (lambda vals
+                            vals)))))
+                  #:unwind? #t))
+               (loop))
+              (_ #f))))))
+     (iota threads))
+    channel))
 
 (define %thread-pool-mutex (make-mutex))
 (define %thread-pool-channel #f)
