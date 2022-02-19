@@ -303,7 +303,7 @@ WHERE job_id = $1")
   (exec-query
    conn
    (string-append
-    "DROP SEQUENCE "
+    "DROP SEQUENCE IF EXISTS "
     (log-part-sequence-name job-id))))
 
 (define (vacuum-log-parts-table conn)
@@ -1820,12 +1820,14 @@ SKIP LOCKED")
                  (close-port logging-port)
 
                  (combine-log-parts! logging-conn id)
-                 (drop-log-parts-sequence logging-conn id)
-                 (with-time-logging "vacuuming log parts"
-                   (vacuum-log-parts-table logging-conn))
 
                  result))))))
     result))
+
+(define (cleanup-logging id conn)
+  (drop-log-parts-sequence conn id)
+  (with-time-logging "vacuuming log parts"
+    (vacuum-log-parts-table conn)))
 
 (prevent-inlining-for-tests setup-logging)
 
@@ -1882,6 +1884,10 @@ SKIP LOCKED")
               (exec-query conn "COMMIT")
 
               (with-time-logging
+                  "cleanup logging"
+                (cleanup-logging id conn))
+
+              (with-time-logging
                   "vacuuming package derivations by guix revision range table"
                 (vacuum-package-derivations-table conn))
 
@@ -1889,6 +1895,11 @@ SKIP LOCKED")
             (begin
               (exec-query conn "ROLLBACK")
               (record-job-event conn id "failure")
+
+              (with-time-logging
+                  "cleanup logging"
+                (cleanup-logging id conn))
+
               #f)))
        (()
         (exec-query conn "ROLLBACK")
