@@ -1402,6 +1402,8 @@ WHERE job_id = $1")
 
           guix-revision-id))))))
 
+(prevent-inlining-for-tests load-channel-instances)
+
 (define (load-new-guix-revision conn store git-repository-id commit)
   (let* ((git-repository-fields
           (select-git-repository conn git-repository-id))
