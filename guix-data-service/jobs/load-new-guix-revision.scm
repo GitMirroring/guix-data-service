@@ -781,31 +781,32 @@ WHERE job_id = $1")
                            b-name)))))))
 
 (define (inferior-packages-plus-replacements inf)
-  (let* ((packages
+  (let* ((packages (inferior-packages inf))
+         (replacements (filter-map inferior-package-replacement packages))
+         (non-exported-replacements
+          (let ((package-id-hash-table (make-hash-table)))
+            (for-each (lambda (pkg)
+                        (hash-set! package-id-hash-table
+                                   (inferior-package-id pkg)
+                                   #t))
+                      packages)
+
+            (filter (lambda (pkg)
+                      (eq? #f
+                           (hash-ref package-id-hash-table
+                                     (inferior-package-id pkg))))
+                    replacements)))
+
+         (deduplicated-packages
           ;; This isn't perfect, sometimes there can be two packages with the
           ;; same name and version, but different derivations.  Guix will warn
           ;; about this case though, generally this means only one of the
           ;; packages should be exported.
           (deduplicate-inferior-packages
-           (inferior-packages inf)))
-         (replacements (filter-map inferior-package-replacement packages))
+           (append! packages non-exported-replacements))))
 
-         (package-id-hash-table (make-hash-table)))
 
-    (for-each (lambda (pkg)
-                (hash-set! package-id-hash-table
-                           (inferior-package-id pkg)
-                           #t))
-              packages)
-
-    (let ((non-exported-replacements
-           (filter (lambda (pkg)
-                     (eq? #f
-                          (hash-ref package-id-hash-table
-                                    (inferior-package-id pkg))))
-                   replacements)))
-
-      (append packages non-exported-replacements))))
+    deduplicated-packages))
 
 (define* (insert-packages conn inf packages #:key (process-replacements? #t))
   (let* ((package-license-set-ids
