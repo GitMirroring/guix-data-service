@@ -775,8 +775,8 @@ WHERE job_id = $1")
                              (b-location (inferior-package-location b)))
                          (< (location-line a-location)
                             (location-line b-location)))
-                       (string<? (inferior-package-version a)
-                                 (inferior-package-version b))))
+                       (string<? a-version
+                                 b-version)))
                  (string<? a-name
                            b-name)))))))
 
