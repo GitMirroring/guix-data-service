@@ -29,6 +29,19 @@
    (home-page #f)
    (location #f)))
 
+(define mock-inferior-packages
+  (list mock-inferior-package-foo
+        mock-inferior-package-foo-2))
+
+(define mock-package-metadata
+  (map (lambda (mock-inf-pkg)
+         (list
+          (mock-inferior-package-home-page mock-inf-pkg)
+          (mock-inferior-package-location mock-inf-pkg)
+          `(("en_US.UTF-8" . "Fake synopsis"))
+          `(("en_US.UTF-8" . "Fake description"))))
+       mock-inferior-packages))
+
 (define (test-license-set-ids conn)
   (let ((license-id-lists
          (inferior-packages->license-id-lists
@@ -39,54 +52,42 @@
 
     (inferior-packages->license-set-ids conn license-id-lists)))
 
-(mock
- ((guix-data-service model package-metadata)
-  inferior-packages->translated-package-descriptions-and-synopsis
-  (lambda (inferior inferior-package)
-    (cons `(("en_US.UTF-8" . "Fake synopsis"))
-          `(("en_US.UTF-8" . "Fake description")))))
- (with-mock-inferior-packages
-  (lambda ()
-    (use-modules (guix-data-service model package)
-                 (guix-data-service model git-repository)
-                 (guix-data-service model guix-revision)
-                 (guix-data-service model package-metadata))
+(with-mock-inferior-packages
+ (lambda ()
+   (use-modules (guix-data-service model package)
+                (guix-data-service model git-repository)
+                (guix-data-service model guix-revision)
+                (guix-data-service model package-metadata))
 
-    (with-postgresql-connection
-     "test-model-package-metadata"
-     (lambda (conn)
-       (check-test-database! conn)
+   (with-postgresql-connection
+    "test-model-package-metadata"
+    (lambda (conn)
+      (check-test-database! conn)
 
-       (test-assert "inferior-packages->package-metadata-ids"
-         (with-postgresql-transaction
-          conn
-          (lambda (conn)
-            (match
-                (inferior-packages->package-metadata-ids
-                 conn
-                 ""
-                 (list mock-inferior-package-foo
-                       mock-inferior-package-foo-2)
-                 (test-license-set-ids conn))
-              ((x) (number? x))))
-          #:always-rollback? #t))
+      (test-assert "inferior-packages->package-metadata-ids"
+        (with-postgresql-transaction
+         conn
+         (lambda (conn)
+           (match
+               (inferior-packages->package-metadata-ids
+                conn
+                mock-package-metadata
+                (test-license-set-ids conn))
+             ((x) (number? x))))
+         #:always-rollback? #t))
 
-       (with-postgresql-transaction
-        conn
-        (lambda (conn)
-          (test-equal "inferior-packages->package-metadata-ids"
-            (inferior-packages->package-metadata-ids
-             conn
-             ""
-             (list mock-inferior-package-foo
-                   mock-inferior-package-foo-2)
-             (test-license-set-ids conn))
-            (inferior-packages->package-metadata-ids
-             conn
-             ""
-             (list mock-inferior-package-foo
-                   mock-inferior-package-foo-2)
-             (test-license-set-ids conn)))
-          #:always-rollback? #t)))))))
+      (with-postgresql-transaction
+       conn
+       (lambda (conn)
+         (test-equal "inferior-packages->package-metadata-ids"
+           (inferior-packages->package-metadata-ids
+            conn
+            mock-package-metadata
+            (test-license-set-ids conn))
+           (inferior-packages->package-metadata-ids
+            conn
+            mock-package-metadata
+            (test-license-set-ids conn)))
+         #:always-rollback? #t))))))
 
 (test-end)
