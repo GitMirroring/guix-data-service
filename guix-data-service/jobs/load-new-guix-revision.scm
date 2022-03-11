@@ -1079,11 +1079,14 @@ WHERE job_id = $1")
                                              #:authenticate?
                                              fetch-with-authentication?))))))
           (inferior-eval '(use-modules (srfi srfi-1)
+                                       (ice-9 history)
                                        (guix channels)
                                        (guix grafts)
                                        (guix profiles))
                          inferior)
           (inferior-eval '(%graft? #f)
+                         inferior)
+          (inferior-eval '(disable-value-history!)
                          inferior)
           (inferior-eval '(define channel-instance
                             (@@ (guix channels) channel-instance))
@@ -1249,9 +1252,13 @@ WHERE job_id = $1")
 
     (inferior-eval '(use-modules (srfi srfi-1)
                                  (srfi srfi-34)
+                                 (ice-9 history)
                                  (guix grafts)
                                  (guix derivations)
                                  (gnu tests))
+                   inf)
+
+    (inferior-eval '(disable-value-history!)
                    inf)
 
     ;; For G_ and P_
