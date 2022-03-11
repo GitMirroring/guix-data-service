@@ -23,6 +23,7 @@
   #:use-module (guix-data-service web render)
   #:use-module (guix-data-service web query-parameters)
   #:use-module (guix-data-service model build)
+  #:use-module (guix-data-service model system)
   #:use-module (guix-data-service model build-status)
   #:use-module (guix-data-service model build-server)
   #:use-module (guix-data-service model derivation)
@@ -117,7 +118,7 @@
                          #:limit (assq-ref parsed-query-parameters
                                            'limit_results)))))
                     (systems
-                     (with-thread-postgresql-connection valid-systems))
+                     (with-thread-postgresql-connection list-systems))
                     (targets
                      (with-thread-postgresql-connection valid-targets)))
 
