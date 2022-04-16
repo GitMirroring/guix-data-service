@@ -428,11 +428,10 @@ WHERE build_server_id = $1 AND build_server_build_id = $2")
     (_
      #f)))
 
-(define (update-builds-derivation-output-details-set-id conn derivation-file-names)
+(define (update-builds-derivation-output-details-set-id conn revision-id)
   (exec-query
    conn
-   (string-append
-    "
+   "
 UPDATE builds SET derivation_output_details_set_id = (
   SELECT derivations_by_output_details_set.derivation_output_details_set_id
   FROM derivations_by_output_details_set
@@ -440,10 +439,19 @@ UPDATE builds SET derivation_output_details_set_id = (
     ON derivations.file_name = builds.derivation_file_name
   WHERE derivations_by_output_details_set.derivation_id = derivations.id
 ) WHERE builds.derivation_output_details_set_id IS NULL AND
-        builds.derivation_file_name IN ("
-    (string-join (map quote-string derivation-file-names)
-                 ",")
-    ")")))
+        builds.derivation_file_name IN (
+  SELECT derivations.file_name
+  FROM derivations
+  INNER JOIN package_derivations
+    ON derivations.id = package_derivations.derivation_id
+  INNER JOIN guix_revision_package_derivations
+    ON package_derivations.id =
+       guix_revision_package_derivations.package_derivation_id
+  WHERE revision_id = $1
+)"
+   (list (number->string revision-id)))
+
+  #t)
 
 (define (select-derivations-by-output-details-set-id-by-derivation-file-name
          conn

@@ -1401,10 +1401,6 @@ WHERE job_id = $1")
                      (inferior-data->package-derivation-ids
                       conn inf inferior-package-id->package-database-id
                       inferior-data-4-tuples))))
-              (update-builds-derivation-output-details-set-id
-               conn
-               (map fourth inferior-data-4-tuples))
-
               (insert-guix-revision-package-derivations conn
                                                         guix-revision-id
                                                         package-derivation-ids)
@@ -1513,7 +1509,11 @@ WHERE job_id = $1")
            (update-package-derivations-table conn
                                              git-repository-id
                                              guix-revision-id
-                                             commit))
+                                             commit)
+           (with-time-logging "updating builds.derivation_output_details_set_id"
+             (update-builds-derivation-output-details-set-id
+              conn
+              (string->number guix-revision-id))))
           (begin
             (simple-format #t "Failed to generate store item for ~A\n"
                            commit)
