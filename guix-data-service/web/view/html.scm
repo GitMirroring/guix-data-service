@@ -373,12 +373,14 @@
           ((name commit date revision-exists? job-events)
            `(tr
              (td
-              (a (@ (href ,(encode-and-join-uri-path
-                            (list
-                             "repository"
-                             (number->string git-repository-id)
-                             "branch"
-                             name))))
+              (a (@ (href ,(string-append
+                            "/"
+                            (encode-and-join-uri-path
+                             (list
+                              "repository"
+                              (number->string git-repository-id)
+                              "branch"
+                              name)))))
                  ,name))
              (td ,date)
              (td ,@(if (string=? commit "")
