@@ -494,11 +494,19 @@ WHERE job_id = $1")
             (let* ((package (hashv-ref %package-table package-id))
                    (warnings
                     (map process-lint-warning
-                         (if (and lint-checker-requires-store?-defined?
-                                  (lint-checker-requires-store? checker))
+                         (with-exception-handler
+                             (lambda (exn)
+                               (simple-format (current-error-port)
+                                              "exception checking ~A with ~A checker: ~A\n"
+                                              package ',checker-name exn)
+                               (raise-exception exn))
+                           (lambda ()
+                             (if (and lint-checker-requires-store?-defined?
+                                      (lint-checker-requires-store? checker))
 
-                             (check package #:store store)
-                             (check package)))))
+                                 (check package #:store store)
+                                 (check package)))
+                           #:unwind? #t))))
               (if (null? warnings)
                   #f
                   (cons package-id warnings))))
