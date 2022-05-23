@@ -176,7 +176,7 @@ FROM (
         OVER derivation_window AS last_datetime
   FROM (
     SELECT guix_revision_id,
-           git_branches.datetime,
+           git_commits.datetime,
            derivation_id
     FROM guix_revision_system_test_derivations
     INNER JOIN system_tests
@@ -185,10 +185,12 @@ FROM (
       ON guix_revisions.id = guix_revision_id
     INNER JOIN git_branches
       ON guix_revisions.git_repository_id = git_branches.git_repository_id
-     AND git_branches.commit = guix_revisions.commit
+     AND git_branches.name = $3
+    INNER JOIN git_commits
+      ON git_branches.id = git_commits.branch_id
+     AND guix_revisions.commit = git_commits.commit
     WHERE system_tests.name = $1
       AND guix_revisions.git_repository_id = $2
-      AND git_branches.name = $3
       AND system = $4
   ) AS data1
   WINDOW derivation_window AS (

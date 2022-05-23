@@ -95,17 +95,18 @@ INSERT INTO guix_revisions (git_repository_id, commit)
 SELECT guix_revisions.id,
        guix_revisions.commit,
        guix_revisions.git_repository_id,
-       git_branches.datetime
+       git_commits.datetime
 FROM guix_revisions
 INNER JOIN git_branches
-  ON git_branches.commit = guix_revisions.commit
- AND git_branches.git_repository_id = guix_revisions.git_repository_id
+  ON git_branches.git_repository_id = guix_revisions.git_repository_id
+INNER JOIN git_commits
+  ON git_commits.commit = guix_revisions.commit
 INNER JOIN load_new_guix_revision_jobs
   ON load_new_guix_revision_jobs.commit = guix_revisions.commit
 WHERE git_branches.name = $1
-  AND git_branches.datetime <= $2
+  AND git_commits.datetime <= $2
   AND load_new_guix_revision_jobs.succeeded_at IS NOT NULL
-ORDER BY git_branches.datetime DESC
+ORDER BY git_commits.datetime DESC
 LIMIT 1")
 
   (match (exec-query conn query

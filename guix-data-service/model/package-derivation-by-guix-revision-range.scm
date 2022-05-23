@@ -19,9 +19,9 @@
   #:use-module (ice-9 match)
   #:use-module (squee)
   #:use-module (guix-data-service database)
+  #:use-module (guix-data-service model git-branch)
   #:use-module (guix-data-service utils)
-  #:export (delete-guix-revision-package-derivation-entries
-            insert-guix-revision-package-derivation-entries
+  #:export (insert-guix-revision-package-derivation-entries
             update-package-derivations-table
             vacuum-package-derivations-table
             rebuild-package-derivations-table))
@@ -47,17 +47,83 @@ WHERE git_repository_id = $1 AND
          branch-name
          guix-revision-id)))
 
-(define* (insert-guix-revision-package-derivation-entries conn
-                                                          git-repository-id
-                                                          branch-name
-                                                          #:key guix-revision-id)
+(define (insert-guix-revision-package-derivation-entries conn
+                                                         git-repository-id
+                                                         branch-name)
   (define query
-    (string-append
-     "
+    "
 INSERT INTO package_derivations_by_guix_revision_range
 SELECT DISTINCT
-       git_branches.git_repository_id,
-       git_branches.name AS branch_name,
+       $1,
+       packages.name AS package_name,
+       packages.version AS package_version,
+       revision_packages.derivation_id AS derivation_id,
+       revision_packages.system AS system,
+       revision_packages.target AS target,
+       first_value(guix_revisions.id)
+         OVER package_version AS first_guix_revision_id,
+       last_value(guix_revisions.id)
+         OVER package_version AS last_guix_revision_id
+FROM packages
+INNER JOIN (
+  SELECT package_derivations.package_id,
+         package_derivations.derivation_id,
+         systems.system,
+         package_derivations.target,
+         guix_revision_package_derivations.revision_id
+  FROM package_derivations
+  INNER JOIN systems
+    ON package_derivations.system_id = systems.id
+  INNER JOIN guix_revision_package_derivations
+    ON package_derivations.id = guix_revision_package_derivations.package_derivation_id
+) AS revision_packages ON packages.id = revision_packages.package_id
+INNER JOIN guix_revisions
+  ON guix_revisions.git_repository_id = $1
+ AND revision_packages.revision_id = guix_revisions.id
+INNER JOIN git_branches
+  ON git_branches.id = $2
+INNER JOIN git_commits
+  ON git_branches.id = git_commits.git_branch_id
+ AND guix_revisions.commit = git_commits.commit
+WINDOW package_version AS (
+  PARTITION BY git_branches.git_repository_id, git_branches.name,
+               packages.name, packages.version, revision_packages.derivation_id
+  ORDER BY git_commits.datetime
+  RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+)
+ORDER BY packages.name, packages.version")
+
+  (let ((git-branch-id (git-branch-for-repository-and-name conn
+                                                           (string->number
+                                                            git-repository-id)
+                                                           branch-name)))
+    (exec-query
+     conn
+     (string-append
+      "
+CREATE TABLE package_derivations_by_guix_revision_range_git_branch_"
+      (number->string git-branch-id) "
+PARTITION OF package_derivations_by_guix_revision_range FOR VALUES IN ("
+      (number->string git-branch-id)
+      ")"))
+
+    (exec-query
+     conn
+     query
+     (list git-repository-id
+           (number->string git-branch-id)))))
+
+(define (insert-guix-revision-package-derivation-entries-for-guix-revision
+         conn
+         git-repository-id
+         branch-name
+         guix-revision-id)
+
+  (define query
+    "
+INSERT INTO package_derivations_by_guix_revision_range
+SELECT DISTINCT
+       git_branches.id
        packages.name AS package_name,
        packages.version AS package_version,
        revision_packages.derivation_id AS derivation_id,
@@ -85,35 +151,30 @@ INNER JOIN guix_revisions
  AND revision_packages.revision_id = guix_revisions.id
 INNER JOIN git_branches
   ON git_branches.name = $2
- AND guix_revisions.commit = git_branches.commit
-"
-     (if guix-revision-id
-         "WHERE
-      revision_packages.derivation_id IN (
+INNER JOIN git_commits
+  ON git_branches.id = git_commits.git_branch_id
+ AND guix_revisions.commit = git_commits.commit
+WHERE revision_packages.derivation_id IN (
         SELECT package_derivations.derivation_id
         FROM package_derivations
         INNER JOIN guix_revision_package_derivations
           ON package_derivations.id = guix_revision_package_derivations.package_derivation_id
         WHERE revision_id = $3
-      )"
-         "")
-     "
+      )
 WINDOW package_version AS (
   PARTITION BY git_branches.git_repository_id, git_branches.name,
                packages.name, packages.version, revision_packages.derivation_id
-  ORDER BY git_branches.datetime
+  ORDER BY git_commits.datetime
   RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
 )
-ORDER BY packages.name, packages.version"))
+ORDER BY packages.name, packages.version")
 
   (exec-query
    conn
    query
-   `(,git-repository-id
-     ,branch-name
-     ,@(if guix-revision-id
-           (list guix-revision-id)
-           '()))))
+   (list git-repository-id
+         branch-name
+         guix-revision-id)))
 
 (define (update-package-derivations-table conn
                                           git-repository-id
@@ -140,14 +201,21 @@ LOCK TABLE ONLY package_derivations_by_guix_revision_range
       (with-time-logging
           (simple-format #f "inserting package derivation entries for ~A"
                          branch-name)
-        (insert-guix-revision-package-derivation-entries
+        (insert-guix-revision-package-derivation-entries-for-guix-revision
          conn
          git-repository-id
          branch-name
-         #:guix-revision-id guix-revision-id))))
+         guix-revision-id))))
    (exec-query
     conn
-    "SELECT name FROM git_branches WHERE commit = $1 AND git_repository_id = $2"
+    "
+SELECT name
+FROM git_branches
+INNER JOIN git_commits
+  ON git_branches.id = git_commits.git_branch_id
+ AND git_commits.commit = $1
+WHERE git_repository_id = $2
+"
     (list commit git-repository-id)))
 
   #t)

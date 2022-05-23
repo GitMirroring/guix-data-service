@@ -306,26 +306,28 @@ FROM (
                   -- be parameters?
          package_version,
          first_guix_revisions.commit AS first_guix_revision_commit,
-         first_git_branches.datetime AS first_datetime,
+         first_git_commits.datetime AS first_datetime,
          last_guix_revisions.commit AS last_guix_revision_commit,
-         last_git_branches.datetime AS last_datetime
+         last_git_commits.datetime AS last_datetime
   FROM package_derivations_by_guix_revision_range
   INNER JOIN guix_revisions AS first_guix_revisions
     ON first_guix_revision_id = first_guix_revisions.id
-  INNER JOIN git_branches AS first_git_branches
-    ON package_derivations_by_guix_revision_range.branch_name = first_git_branches.name
-   AND first_guix_revisions.git_repository_id = first_git_branches.git_repository_id
-   AND first_guix_revisions.commit = first_git_branches.commit
+  INNER JOIN git_branches
+    ON git_branches.git_repository_id = $2
+   AND git_branches.name = $3
+  INNER JOIN git_commits AS first_git_commits
+    ON first_git_commits.git_branch_id = git_branches.id
+   AND first_guix_revisions.git_repository_id = git_branches.git_repository_id
+   AND first_guix_revisions.commit = first_git_commits.commit
   INNER JOIN guix_revisions AS last_guix_revisions
     ON last_guix_revision_id = last_guix_revisions.id
-  INNER JOIN git_branches AS last_git_branches
-    ON package_derivations_by_guix_revision_range.branch_name = last_git_branches.name
-   AND last_guix_revisions.git_repository_id = last_git_branches.git_repository_id
-   AND last_guix_revisions.commit = last_git_branches.commit
+   AND last_guix_revisions.git_repository_id = git_branches.git_repository_id
+  INNER JOIN git_commits AS last_git_commits
+    ON last_git_commits.git_branch_id = git_branches.id
+   AND last_guix_revisions.commit = last_git_commits.commit
   WHERE package_name = $1
-  AND package_derivations_by_guix_revision_range.git_repository_id = $2
-  AND package_derivations_by_guix_revision_range.branch_name = $3
-  ORDER BY package_version DESC, first_git_branches.datetime ASC
+    AND package_derivations_by_guix_revision_range.git_branch_id = git_branches.id
+  ORDER BY package_version DESC, first_git_commits.datetime ASC
 ) AS data1
 WINDOW version_window AS (
   PARTITION BY data1.package_version
@@ -348,9 +350,9 @@ ORDER BY package_version DESC, first_datetime ASC"
 SELECT package_version,
        derivations.file_name,
        first_guix_revisions.commit AS first_guix_revision_commit,
-       first_git_branches.datetime AS first_datetime,
+       first_git_commits.datetime AS first_datetime,
        last_guix_revisions.commit AS last_guix_revision_commit,
-       last_git_branches.datetime AS last_datetime,
+       last_git_commits.datetime AS last_datetime,
        JSON_AGG(
          json_build_object(
            'build_server_id', builds.build_server_id,
@@ -374,19 +376,19 @@ LEFT OUTER JOIN latest_build_status
   ON builds.id = latest_build_status.build_id
 INNER JOIN guix_revisions AS first_guix_revisions
   ON first_guix_revision_id = first_guix_revisions.id
-INNER JOIN git_branches AS first_git_branches
-  ON first_guix_revisions.git_repository_id = first_git_branches.git_repository_id
- AND first_guix_revisions.commit = first_git_branches.commit
+INNER JOIN git_branches
+  ON git_branches.git_repository_id = $2
+ AND git_branches.name = $3
+INNER JOIN git_commits AS first_git_commits
+  ON first_guix_revisions.commit = first_git_commits.commit
+ AND first_git_commits.git_branch_id = git_branches.id
 INNER JOIN guix_revisions AS last_guix_revisions
   ON last_guix_revision_id = last_guix_revisions.id
-INNER JOIN git_branches AS last_git_branches
-  ON last_guix_revisions.git_repository_id = last_git_branches.git_repository_id
- AND last_guix_revisions.commit = last_git_branches.commit
+INNER JOIN git_commits AS last_git_commits
+  ON last_guix_revisions.commit = last_git_commits.commit
+ AND last_git_commits.git_branch_id = git_branches.id
 WHERE package_name = $1
-AND package_derivations_by_guix_revision_range.git_repository_id = $2
-AND package_derivations_by_guix_revision_range.branch_name = $3
-AND first_git_branches.name = $3
-AND last_git_branches.name = $3
+AND package_derivations_by_guix_revision_range.git_branch_id = git_branches.id
 AND package_derivations_by_guix_revision_range.system = $4
 AND package_derivations_by_guix_revision_range.target = $5
 GROUP BY 1, 2, 3, 4, 5, 6
@@ -459,9 +461,9 @@ FROM (
            derivation_output_details.path,
            derivations_by_output_details_set.derivation_output_details_set_id,
            first_guix_revisions.commit AS first_guix_revision_commit,
-           first_git_branches.datetime AS first_datetime,
+           first_git_commits.datetime AS first_datetime,
            last_guix_revisions.commit AS last_guix_revision_commit,
-           last_git_branches.datetime AS last_datetime
+           last_git_commits.datetime AS last_datetime
     FROM package_derivations_by_guix_revision_range
     INNER JOIN derivations
       ON package_derivations_by_guix_revision_range.derivation_id = derivations.id
@@ -469,24 +471,24 @@ FROM (
       ON derivation_outputs.derivation_id = derivations.id
     INNER JOIN derivation_output_details
       ON derivation_outputs.derivation_output_details_id = derivation_output_details.id
+    INNER JOIN git_branches
+      ON git_branches.git_repository_id = $2
+     AND git_branches.name = $3
     INNER JOIN guix_revisions AS first_guix_revisions
       ON first_guix_revision_id = first_guix_revisions.id
     INNER JOIN derivations_by_output_details_set
       ON derivations_by_output_details_set.derivation_id = derivations.id
-    INNER JOIN git_branches AS first_git_branches
-      ON first_guix_revisions.git_repository_id = first_git_branches.git_repository_id
-     AND first_guix_revisions.commit = first_git_branches.commit
+    INNER JOIN git_commits AS first_git_commits
+      ON first_git_commits.git_branch_id = git_branches.id
+     AND first_guix_revisions.commit = first_git_commits.commit
     INNER JOIN guix_revisions AS last_guix_revisions
       ON last_guix_revision_id = last_guix_revisions.id
-    INNER JOIN git_branches AS last_git_branches
-      ON last_guix_revisions.git_repository_id = last_git_branches.git_repository_id
-     AND last_guix_revisions.commit = last_git_branches.commit
+    INNER JOIN git_commits AS last_git_commits
+      ON last_git_commits.git_branch_id = git_branches.id
+     AND last_guix_revisions.commit = last_git_commits.commit
     WHERE package_name = $1
-    AND package_derivations_by_guix_revision_range.git_repository_id = $2
-    AND package_derivations_by_guix_revision_range.branch_name = $3
+    AND package_derivations_by_guix_revision_range.git_branch_id = git_branches.id
     AND derivation_outputs.name = $4
-    AND first_git_branches.name = $3
-    AND last_git_branches.name = $3
     AND package_derivations_by_guix_revision_range.system = $5
     AND package_derivations_by_guix_revision_range.target = $6
   ) AS data1

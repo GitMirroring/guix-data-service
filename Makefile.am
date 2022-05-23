@@ -87,6 +87,7 @@ SOURCES =									\
   guix-data-service/model/channel-news.scm					\
   guix-data-service/model/derivation.scm					\
   guix-data-service/model/git-branch.scm					\
+  guix-data-service/model/git-commit.scm					\
   guix-data-service/model/git-repository.scm					\
   guix-data-service/model/guix-revision-package-derivation.scm			\
   guix-data-service/model/guix-revision.scm					\
@@ -140,6 +141,7 @@ TESTS =					\
   tests/jobs-load-new-guix-revision.scm	\
   tests/model-derivation.scm			\
   tests/model-git-branch.scm			\
+  tests/model-git-commit.scm			\
   tests/model-git-repository.scm		\
   tests/model-license-set.scm			\
   tests/model-license.scm			\

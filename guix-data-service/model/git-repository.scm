@@ -163,6 +163,8 @@ SELECT id, label, url, cgit_url_base
 FROM git_repositories WHERE id IN (
   SELECT git_repository_id
   FROM git_branches
+  INNER JOIN git_commits
+    ON git_branches.id = git_commits.git_branch_id
   WHERE commit = $1
 )")
 
