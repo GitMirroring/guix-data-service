@@ -1548,6 +1548,12 @@ figure {
       ("Failing" . "failing")
       ("Unknown" . "unknown")))
 
+  (define build-server-options
+    (map (match-lambda
+           ((id . url)
+            (cons url id)))
+         build-server-urls))
+
   (define field-options
     (map
      (lambda (field)
@@ -1606,6 +1612,16 @@ figure {
           ,(form-horizontal-control
             "Maximum builds" query-parameters
             #:help-text "Only show derivations with a maximum number of known builds.")
+          ,(form-horizontal-control
+            "Build from build server" query-parameters
+            #:options build-server-options
+            #:help-text ""
+            #:font-family "monospace")
+          ,(form-horizontal-control
+            "No build from build server" query-parameters
+            #:options build-server-options
+            #:help-text ""
+            #:font-family "monospace")
           ,(form-horizontal-control
             "Build status" query-parameters
             #:allow-selecting-multiple-options #f

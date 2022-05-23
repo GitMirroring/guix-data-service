@@ -206,6 +206,10 @@
                     (target ,parse-target #:multi-value)
                     (maximum_builds ,parse-number)
                     (minimum_builds ,parse-number)
+                    (build_from_build_server ,parse-number
+                                             #:multi-value)
+                    (no_build_from_build_server ,parse-number
+                                                #:multi-value)
                     (build_status   ,parse-derivation-build-status)
                     (field          ,identity #:multi-value
                                     #:default ("system" "target" "builds"))
@@ -1053,6 +1057,10 @@
                       #:targets (assq-ref query-parameters 'target)
                       #:maximum-builds (assq-ref query-parameters 'maximum_builds)
                       #:minimum-builds (assq-ref query-parameters 'minimum_builds)
+                      #:build-from-build-servers (assq-ref query-parameters
+                                                           'build_from_build_server)
+                      #:no-build-from-build-servers (assq-ref query-parameters
+                                                              'no_build_from_build_server)
                       #:build-status (and=> (assq-ref query-parameters
                                                       'build_status)
                                             string->symbol)
@@ -1066,6 +1074,10 @@
                       #:targets (assq-ref query-parameters 'target)
                       #:maximum-builds (assq-ref query-parameters 'maximum_builds)
                       #:minimum-builds (assq-ref query-parameters 'minimum_builds)
+                      #:build-from-build-servers (assq-ref query-parameters
+                                                           'build_from_build_server)
+                      #:no-build-from-build-servers (assq-ref query-parameters
+                                                              'no_build_from_build_server)
                       #:build-status (and=> (assq-ref query-parameters
                                                       'build_status)
                                             string->symbol)
