@@ -41,7 +41,7 @@ WHERE git_repository_id = $1
   AND name = $2"
           (list (number->string git-repository-id)
                 name))
-    (#f #f)
+    (() #f)
     (((id)) (string->number id))))
 
 (define (insert-git-branch-entry conn
