@@ -126,7 +126,7 @@ PARTITION OF package_derivations_by_guix_revision_range FOR VALUES IN ("
     "
 INSERT INTO package_derivations_by_guix_revision_range
 SELECT DISTINCT
-       git_branches.id
+       git_branches.id,
        packages.name AS package_name,
        packages.version AS package_version,
        revision_packages.derivation_id AS derivation_id,
