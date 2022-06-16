@@ -128,7 +128,8 @@ WHERE id IN ("
         (string-join guix-revision-ids ", ")
         ")
 AND id NOT IN (
-  SELECT id FROM guix_revisions
+  SELECT guix_revisions.id
+  FROM guix_revisions
   INNER JOIN git_branches ON
     git_branches.git_repository_id = guix_revisions.git_repository_id
   INNER JOIN git_commits ON
