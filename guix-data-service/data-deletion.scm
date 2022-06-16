@@ -186,7 +186,7 @@ WHERE git_repository_id = " (number->string git-repository-id) " AND
       "
 DELETE FROM git_commits
 WHERE id IN (
-  SELECT id
+  SELECT git_commits.id
   FROM git_commits
   INNER JOIN git_branches
     ON git_branches.id = git_commits.git_branch_id
