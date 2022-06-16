@@ -191,7 +191,7 @@ WHERE id IN (
   INNER JOIN git_branches
     ON git_branches.id = git_commits.git_branch_id
   WHERE git_branches.git_repository_id = ~A
-    AND git_branches.name = '~A' AND
+    AND git_branches.name = '~A'
     AND git_commits.commit IN (~A)
 )"
       git-repository-id
