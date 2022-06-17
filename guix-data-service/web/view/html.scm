@@ -50,7 +50,8 @@
             view-narinfos
             view-store-item
             view-derivation-source-file
-            error-page))
+            error-page
+            server-starting-up-page))
 
 (define* (header)
   `(nav
@@ -1004,3 +1005,11 @@
                    `((b ,key)
                      (pre ,args))))
                 '())))))
+
+(define* (server-starting-up-page)
+  (layout
+   #:body
+   `(,(header)
+     (div (@ (class "container"))
+          (h1 "Server is starting up")
+          (p "Database migrations are running, this can take some time.")))))
