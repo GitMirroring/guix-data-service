@@ -989,6 +989,9 @@ LOCK TABLE ONLY derivation_output_details
 (define (derivation-output-details-ids->derivation-output-details-set-id
          conn
          derivation-output-details-ids)
+  (define sorted-derivation-output-details-ids
+    (sort derivation-output-details-ids <))
+
   (define (select-derivation-output-details-sets-id)
     (match (exec-query
             conn
@@ -998,7 +1001,7 @@ SELECT id
 FROM derivation_output_details_sets
 WHERE derivation_output_details_ids = ARRAY["
              (string-join (map number->string
-                               derivation-output-details-ids)
+                               sorted-derivation-output-details-ids)
                           ",")
              "]"))
       (((id))
@@ -1012,7 +1015,8 @@ WHERE derivation_output_details_ids = ARRAY["
              "
 INSERT INTO derivation_output_details_sets (derivation_output_details_ids)
 VALUES (ARRAY["
-             (string-join (map number->string derivation-output-details-ids)
+             (string-join (map number->string
+                               sorted-derivation-output-details-ids)
                           ",")
              "])
 RETURNING id"))
