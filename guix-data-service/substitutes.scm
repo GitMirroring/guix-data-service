@@ -149,4 +149,5 @@
                (all-git-repositories conn))))
 
            (simple-format #t "finished checking substitutes, now sleeping\n")
-           (sleep (* 60 30))))))))
+           (sleep (* 60 30)))
+         #:unwind? #t)))))
