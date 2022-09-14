@@ -196,11 +196,11 @@ WHERE table_name = $1"
 
   (define select-query
     (string-append
-     "SELECT id, "
+     "SELECT id,\n"
      (string-join (map (lambda (field)
                          (string-append table-name "." field))
                        field-strings)
-                  ", ")
+                  ",\n")
      " FROM " table-name
      " JOIN (VALUES "
      (string-join
@@ -215,7 +215,7 @@ WHERE table_name = $1"
             (concatenate data))
            data))
       ", ")
-     ") AS vals (" (string-join field-strings ", ") ") "
+     ")\n  AS vals (" (string-join field-strings ", ") ") "
      "ON "
      (string-join
       (map (lambda (field)
@@ -229,7 +229,7 @@ WHERE table_name = $1"
                       '())
                 ")")))
            field-strings)
-      " AND ")))
+      " AND\n  ")))
 
   (define (temp-table-select-query temp-table-name)
     (string-append
@@ -261,8 +261,8 @@ WHERE table_name = $1"
                        #:key
                        (table-name table-name))
     (string-append
-     "INSERT INTO " table-name " ("
-     (string-join field-strings ", ")
+     "INSERT INTO " table-name " (\n"
+     (string-join field-strings ",\n")
      ") VALUES "
      (string-join
       (map (lambda (field-values)
