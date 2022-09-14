@@ -661,7 +661,8 @@
            mime-types)
       ((application/json)
        (render-json
-        '()))
+        `((commit . ,commit-hash)
+          (systems . ,output-consistency))))
       (else
        (render-html
         #:sxml (view-revision-package-reproducibility
