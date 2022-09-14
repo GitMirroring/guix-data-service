@@ -1423,7 +1423,7 @@ INNER JOIN derivation_outputs
  AND vals.output_name = derivation_outputs.name")))))
 
   (chunk-for-each! process-chunk
-                   1000
+                   500
                    (list-copy derivation-ids)
                    (list-copy derivations)))
 
