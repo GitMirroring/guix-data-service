@@ -1423,7 +1423,7 @@ INNER JOIN derivation_outputs
  AND vals.output_name = derivation_outputs.name")))))
 
   (chunk-for-each! process-chunk
-                   250
+                   200
                    (list-copy derivation-ids)
                    (list-copy derivations)))
 
@@ -1773,7 +1773,7 @@ WHERE " criteria ";"))
                         file-name
                         (string->number id))))
           (exec-query conn (select-existing-derivations chunk))))
-       (chunk! missing-file-names 2000)))))
+       (chunk! missing-file-names 1000)))))
 
 (define (derivation-file-names->derivation-ids conn derivation-file-names)
   (define (insert-source-files-missing-nars derivation-ids)

@@ -366,7 +366,7 @@ WHERE table_name = $1"
                               (delete-duplicates
                                (concatenate data))
                               data)
-                          5000)))))
+                          3000)))))
          (missing-entries
           (filter (lambda (field-values)
                     (not (vhash-assoc
