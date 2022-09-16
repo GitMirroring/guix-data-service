@@ -1604,7 +1604,7 @@ LIMIT $1"
             (map (lambda (result)
                    (string->number (car result)))
                  (exec-query conn (insert-into-derivations chunk))))
-          (chunk derivations 5000))))
+          (chunk derivations 500))))
 
     (simple-format
      #t "debug: insert-missing-derivations: updating hash table\n")

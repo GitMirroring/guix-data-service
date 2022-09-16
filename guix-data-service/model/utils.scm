@@ -388,7 +388,7 @@ WHERE table_name = $1"
                         (string->number (first result)))
                       (exec-query conn
                                   (insert-sql missing-entries-chunk))))
-               (chunk missing-entries 5000))))
+               (chunk missing-entries 3000))))
 
          (new-entries-lookup-vhash
           (two-lists->vhash missing-entries
