@@ -1528,9 +1528,13 @@ WHERE job_id = $1")
                                                     guix-revision-id
                                                     lint-checker-ids)
 
-                (insert-guix-revision-lint-warnings conn
-                                                    guix-revision-id
-                                                    lint-warning-ids)))
+                (chunk-for-each!
+                 (lambda (lint-warning-ids-chunk)
+                   (insert-guix-revision-lint-warnings conn
+                                                       guix-revision-id
+                                                       lint-warning-ids-chunk))
+                 5000
+                 lint-warning-ids)))
 
             (when inferior-system-tests
               (insert-system-tests-for-guix-revision conn
