@@ -28,6 +28,7 @@
             with-time-logging
             prevent-inlining-for-tests
 
+            %thread-pool-threads
             parallel-via-thread-pool-channel
             par-map&
             letpar&
@@ -55,7 +56,10 @@
 (define-syntax-rule (prevent-inlining-for-tests var)
   (set! var var))
 
-(define* (make-thread-pool-channel #:key (threads 8))
+(define %thread-pool-threads
+  (make-parameter 8))
+
+(define* (make-thread-pool-channel threads)
   (define (delay-logger seconds-delayed)
     (when (> seconds-delayed 1)
       (format
@@ -107,7 +111,8 @@
 (define (make-thread-pool-channel!')
   (with-mutex %thread-pool-mutex
     (unless %thread-pool-channel
-      (set! %thread-pool-channel (make-thread-pool-channel))
+      (set! %thread-pool-channel (make-thread-pool-channel
+                                  (%thread-pool-threads)))
       (set! make-thread-pool-channel! (lambda () #t)))))
 
 (define make-thread-pool-channel!
