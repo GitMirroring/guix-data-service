@@ -149,7 +149,11 @@
                                              "-"
                                              "_"))
                                            #:labels '(name))))
-                                       pg-stat-indexes-fields)))
+                                       pg-stat-indexes-fields))
+
+         (gc-metrics-updater
+          (get-gc-metrics-updater registry)))
+
     (lambda ()
       (letpar& ((metric-values
                  (with-thread-postgresql-connection
@@ -233,6 +237,8 @@
                       `((repository_label . ,repository-label)
                         (state            . ,state)))))
                   load-new-guix-revision-job-metrics)
+
+        (gc-metrics-updater)
 
         (list (build-response
                #:code 200
