@@ -395,7 +395,7 @@
          mime-types)
     ((application/json)
      (render-json
-      '((unknown_commit . ,commit-hash))
+      `((unknown_commit . ,commit-hash))
       #:code 404))
     (else
      (letpar& ((job
