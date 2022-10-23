@@ -182,7 +182,13 @@
                   (assoc-ref opts 'show-error-details))
 
                  (%thread-pool-threads
-                  (assoc-ref opts 'thread-pool-threads)))
+                  (assoc-ref opts 'thread-pool-threads))
+                 (%thread-pool-idle-seconds
+                  120)
+                 (%thread-pool-idle-thunk
+                  (lambda ()
+                    (close-thread-postgresql-connection))))
+
 
     (let* ((startup-completed
             (make-atomic-box
