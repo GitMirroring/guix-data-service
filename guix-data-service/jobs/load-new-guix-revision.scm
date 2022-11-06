@@ -382,6 +382,18 @@ WHERE job_id = $1")
     `(lambda (store)
        (map
         (lambda (system-test)
+          (let ((stats (gc-stats)))
+            (simple-format
+             (current-error-port)
+             "inferior heap: ~a MiB used (~a MiB heap)~%"
+             (round
+              (/ (- (assoc-ref stats 'heap-size)
+                    (assoc-ref stats 'heap-free-size))
+                 (expt 2. 20)))
+             (round
+              (/ (assoc-ref (gc-stats) 'heap-size)
+                 (expt 2. 20)))))
+
           (list (system-test-name system-test)
                 (system-test-description system-test)
                 (filter-map
