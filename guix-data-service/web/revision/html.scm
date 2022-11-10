@@ -41,6 +41,7 @@
             view-revision-system-tests
             view-revision-channel-instances
             view-revision-builds
+            view-revision-blocking-builds
             view-revision-lint-warnings
             unknown-revision
             unprocessed-revision))
@@ -2227,6 +2228,99 @@ figure {
                                     derivation-file-name)))
                          "View build on " ,build-server-url)))))
              builds)))))))))
+
+(define (view-revision-blocking-builds query-parameters
+                                       commit-hash
+                                       build-status-strings
+                                       valid-systems
+                                       valid-targets
+                                       build-server-options
+                                       blocking-builds)
+  (layout
+   #:title
+   (string-append  "Blocking builds - Revision " (string-take commit-hash 7))
+   #:body
+   `(,(header)
+     (div
+      (@ (class "container"))
+      (div
+       (@ (class "row"))
+       (div
+        (@ (class "col-md-12"))
+        (h3 (a (@ (style "white-space: nowrap;")
+                  (href ,(string-append "/revision/" commit-hash)))
+               "Revision " (samp ,commit-hash)))
+        (h1 "Blocking builds")
+        (div
+         (@ (class "well"))
+         (form
+          (@ (method "get")
+             (action "")
+             (class "form-horizontal"))
+          ,(form-horizontal-control
+            "Build status" query-parameters
+            #:options
+            (map (lambda (build-status)
+                   (cons (build-status-value->display-string build-status)
+                         build-status))
+                 build-status-strings)
+            #:help-text "Return builds with these statuses.")
+          ,(form-horizontal-control
+            "Build server"
+            query-parameters
+            #:options build-server-options
+            #:help-text "Return builds from these build servers.")
+          ,(form-horizontal-control
+            "System" query-parameters
+            #:options valid-systems
+            #:allow-selecting-multiple-options #f
+            #:help-text "Only include derivations for this system."
+            #:font-family "monospace")
+          ,(form-horizontal-control
+            "Target" query-parameters
+            #:options valid-targets
+            #:allow-selecting-multiple-options #f
+            #:help-text "Only include derivations that are build for this system."
+            #:font-family "monospace")
+          ,(form-horizontal-control
+            "Limit results" query-parameters
+            #:help-text "The maximum number of results to return.")
+          ,(form-horizontal-control
+            "All results" query-parameters
+            #:type "checkbox"
+            #:help-text "Return all results")
+          (div (@ (class "form-group form-group-lg"))
+               (div (@ (class "col-sm-offset-2 col-sm-10"))
+                    (button (@ (type "submit")
+                               (class "btn btn-lg btn-primary"))
+                            "Update results")))))))
+      (div
+       (@ (class "row"))
+       (p "Showing " ,(length blocking-builds) " results")
+       (div
+        (@ (class "col-sm-12"))
+        (table
+         (@ (class "table"))
+         (thead
+          (tr
+           (th (@ (class "col-xs-10")) "Derivation")
+           (th (@ (class "col-xs-2")) "Blocked builds")
+         (tbody
+          ,@(map
+             (lambda (data)
+               (let ((derivation-file-name
+                      (assq-ref data 'derivation_file_name))
+                     (blocked-builds-count
+                      (assq-ref data 'blocked_build_count))
+                     (builds
+                      (assq-ref data 'builds)))
+                 `(tr
+                   (td (a (@ (href ,derivation-file-name))
+                          ,@(build-statuses->build-status-labels
+                             (vector->list builds))
+                          ,(display-store-item derivation-file-name)))
+                   (td ,blocked-builds-count))))
+             blocking-builds)))))))))))
 
 (define* (view-revision-lint-warnings revision-commit-hash
                                       query-parameters

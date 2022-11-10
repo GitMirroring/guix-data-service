@@ -35,6 +35,7 @@
   #:use-module (guix-data-service model build)
   #:use-module (guix-data-service model build-server)
   #:use-module (guix-data-service model build-status)
+  #:use-module (guix-data-service model blocked-builds)
   #:use-module (guix-data-service model system)
   #:use-module (guix-data-service model channel-news)
   #:use-module (guix-data-service model channel-instance)
@@ -353,6 +354,30 @@
                                    commit-hash
                                    parsed-query-parameters
                                    #:path-base path))
+         (render-unprocessed-revision mime-types
+                                      commit-hash)))
+    (('GET "revision" commit-hash "blocking-builds")
+     (if (parallel-via-thread-pool-channel
+          (with-thread-postgresql-connection
+           (lambda (conn)
+             (guix-revision-loaded-successfully? conn commit-hash))))
+         (let ((parsed-query-parameters
+                (guard-against-mutually-exclusive-query-parameters
+                 (parse-query-parameters
+                  request
+                  `((build_server ,parse-build-server #:multi-value)
+                    (system ,parse-system #:default "x86_64-linux")
+                    (target ,parse-target #:default "")
+                    (limit_results         ,parse-result-limit
+                                           #:no-default-when (all_results)
+                                           #:default 50)
+                    (all_results           ,parse-checkbox-value)))
+                 '((limit_results all_results)))))
+
+           (render-revision-blocking-builds mime-types
+                                            commit-hash
+                                            parsed-query-parameters
+                                            #:path-base path))
          (render-unprocessed-revision mime-types
                                       commit-hash)))
     (('GET "revision" commit-hash "lint-warnings")
@@ -1457,6 +1482,64 @@
                                         build-server-options
                                         stats
                                         builds))))))
+
+(define* (render-revision-blocking-builds mime-types
+                                         commit-hash
+                                         query-parameters
+                                         #:key
+                                         (path-base "/revision/")
+                                         (header-text
+                                          `("Revision " (samp ,commit-hash)))
+                                         (header-link
+                                          (string-append "/revision/" commit-hash)))
+  (if (any-invalid-query-parameters? query-parameters)
+      (letpar& ((systems
+                 (with-thread-postgresql-connection list-systems))
+                (targets
+                 (with-thread-postgresql-connection valid-targets)))
+        (render-html
+         #:sxml
+         (view-revision-blocking-builds query-parameters
+                                       commit-hash
+                                       build-status-strings
+                                       systems
+                                       (valid-targets->options targets)
+                                       '()
+                                       '())))
+      (let ((system (assq-ref query-parameters 'system))
+            (target (assq-ref query-parameters 'target)))
+        (letpar& ((systems
+                   (with-thread-postgresql-connection list-systems))
+                  (targets
+                   (with-thread-postgresql-connection valid-targets))
+                  (build-server-options
+                   (with-thread-postgresql-connection
+                    (lambda (conn)
+                      (map (match-lambda
+                             ((id url lookup-all-derivations
+                                  lookup-builds)
+                              (cons url id)))
+                           (select-build-servers conn)))))
+                  (blocking-builds
+                   (with-thread-postgresql-connection
+                    (lambda (conn)
+                      (select-blocking-builds
+                       conn
+                       commit-hash
+                       #:build-server-ids
+                       (assq-ref query-parameters 'build_server)
+                       #:system system
+                       #:target target
+                       #:limit (assq-ref query-parameters
+                                         'limit_results))))))
+          (render-html
+           #:sxml (view-revision-blocking-builds query-parameters
+                                                 commit-hash
+                                                 build-status-strings
+                                                 systems
+                                                 (valid-targets->options targets)
+                                                 build-server-options
+                                                 blocking-builds))))))
 
 (define* (render-revision-lint-warnings mime-types
                                         commit-hash
