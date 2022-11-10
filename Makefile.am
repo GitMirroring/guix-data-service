@@ -82,6 +82,7 @@ SOURCES =									\
   guix-data-service/model/build-server.scm					\
   guix-data-service/model/build-server-token-seed.scm				\
   guix-data-service/model/build-status.scm					\
+  guix-data-service/model/blocked-builds.scm					\
   guix-data-service/model/build.scm						\
   guix-data-service/model/channel-instance.scm					\
   guix-data-service/model/channel-news.scm					\
