@@ -174,13 +174,8 @@ ON CONFLICT DO NOTHING")
      '()))
 
   (unless (null? data)
-    (with-exception-handler
-        (lambda (exn)
-          (create-partitions)
-
-          (try-insert))
-      try-insert
-      #:unwind? #t)))
+    (create-partitions)
+    (try-insert)))
 
 (define (handle-populating-blocked-builds-for-scheduled-builds conn build-ids)
   (define (get-build-details build-id)
