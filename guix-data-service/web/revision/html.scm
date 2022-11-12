@@ -2258,14 +2258,6 @@ figure {
              (action "")
              (class "form-horizontal"))
           ,(form-horizontal-control
-            "Build status" query-parameters
-            #:options
-            (map (lambda (build-status)
-                   (cons (build-status-value->display-string build-status)
-                         build-status))
-                 build-status-strings)
-            #:help-text "Return builds with these statuses.")
-          ,(form-horizontal-control
             "Build server"
             query-parameters
             #:options build-server-options
