@@ -217,7 +217,7 @@
        build-ids)
 
       (spawn-fiber-for-build-handler
-       handle-populating-blocked-builds-for-scheduled-builds
+       handle-blocked-builds-entries-for-scheduled-builds
        '("scheduled")
        items
        build-ids)
