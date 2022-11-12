@@ -312,7 +312,23 @@ WHERE EXISTS (
     "
 SELECT build_id
 FROM latest_build_status
- WHERE status IN ('failed', 'failed-dependency', 'failed-other', 'canceled')")
+INNER JOIN builds
+  ON latest_build_status.build_id = builds.id
+WHERE status IN ('failed', 'failed-dependency', 'failed-other', 'canceled')
+  AND NOT EXISTS (
+    SELECT 1
+    FROM builds AS other_builds
+    INNER JOIN latest_build_status AS other_latest_build_status
+      ON other_builds.id = other_latest_build_status.build_id
+    WHERE other_builds.derivation_output_details_set_id =
+          builds.derivation_output_details_set_id
+      AND other_latest_build_status.status IN ('succeeded', 'scheduled')
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM blocked_builds
+    WHERE blocking_derivation_output_details_set_id = builds.derivation_output_details_set_id
+  )")
 
   (let ((build-ids
          (map car (exec-query conn query '()))))
@@ -329,7 +345,7 @@ FROM latest_build_status
             (handle-populating-blocked-builds-for-build-failures
              conn
              (map string->number ids))))))
-     500
+     200
      build-ids)))
 
 (define* (select-blocking-builds conn revision-commit
