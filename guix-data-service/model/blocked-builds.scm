@@ -125,7 +125,7 @@ WHERE NOT EXISTS (
     WHERE successful_builds.derivation_output_details_set_id =
           builds.derivation_output_details_set_id
       AND successful_builds.build_server_id = $2
-      AND successful_builds_latest_build_status.status = 'succeeded'
+      AND successful_builds_latest_build_status.status IN ('succeeded', 'scheduled')
 )")
 
   (exec-query conn
@@ -229,7 +229,7 @@ WHERE builds.id IN ("
     INNER JOIN latest_build_status AS builds_for_same_output_latest_build_status
       ON builds_for_same_output.id
            = builds_for_same_output_latest_build_status.build_id
-     AND builds_for_same_output_latest_build_status.status = 'succeeded'
+     AND builds_for_same_output_latest_build_status.status IN ('succeeded', 'scheduled')
     WHERE builds_for_same_output.derivation_output_details_set_id
             = builds.derivation_output_details_set_id
 )"))
