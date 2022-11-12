@@ -141,7 +141,8 @@
         (spawn-fiber
          (lambda ()
            (parallel-via-thread-pool-channel
-            (with-thread-postgresql-connection
+            (with-postgresql-connection
+             "build-event-handler-conn"
              (lambda (conn)
                (handler conn ids)))))))))
 
