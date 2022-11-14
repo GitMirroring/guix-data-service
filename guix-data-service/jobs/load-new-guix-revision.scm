@@ -648,7 +648,7 @@ WHERE job_id = $1")
               (with-time-logging (simple-format #f "getting ~A lint warnings"
                                                 name)
                 (let loop ((packages-chunks
-                            (chunk packages 4000))
+                            (chunk packages 3000))
                            (warnings '()))
 
                   (if (null? packages-chunks)
