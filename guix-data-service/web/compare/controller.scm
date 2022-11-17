@@ -254,6 +254,19 @@
           ((application/json)
            (render-json
             `((error      . "invalid query")
+              (query_parameters
+               . ,(map
+                   (match-lambda
+                     ((key . val)
+                      (cons key
+                            (match val
+                              (($ <invalid-query-parameter> value message)
+                               `((invalid_value . ,value)
+                                 (message       . ,(call-with-output-string
+                                                     (lambda (port)
+                                                       (sxml->html message port))))))
+                              (val val)))))
+                   query-parameters))
               (base_job   . ,base-job)
               (target_job . ,target-job))))
           (else
@@ -433,30 +446,16 @@
          (render-json
           '((error . "invalid query"))))
         (else
-         (letpar& ((base-job
-                    (match (assq-ref query-parameters 'base_commit)
-                      (($ <invalid-query-parameter> value)
-                       (with-thread-postgresql-connection
-                        (lambda (conn)
-                          (select-job-for-commit conn value))))
-                      (_ #f)))
-                   (target-job
-                    (match (assq-ref query-parameters 'target_commit)
-                      (($ <invalid-query-parameter> value)
-                       (with-thread-postgresql-connection
-                        (lambda (conn)
-                          (select-job-for-commit conn value))))
-                      (_ #f))))
-           (render-html
-            #:sxml (compare query-parameters
-                            'datetime
-                            #f
-                            #f
-                            #f
-                            #f
-                            #f
-                            #f
-                            #f)))))
+         (render-html
+          #:sxml (compare query-parameters
+                          'datetime
+                          #f
+                          #f
+                          #f
+                          #f
+                          #f
+                          #f
+                          #f))))
 
       (let ((base-branch     (assq-ref query-parameters 'base_branch))
             (base-datetime   (assq-ref query-parameters 'base_datetime))
