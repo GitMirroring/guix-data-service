@@ -153,8 +153,7 @@
       (pg-conn-finish conn)
       (hash-remove! (%postgresql-connections-hash-table)
                     (current-thread))
-      (fluid-set! %thread-postgresql-connection
-                  conn))))
+      (fluid-set! %thread-postgresql-connection #f))))
 
 (define* (with-postgresql-transaction conn f
                                       #:key always-rollback?)
