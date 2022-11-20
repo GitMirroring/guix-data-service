@@ -224,8 +224,7 @@ WHERE EXISTS (
              build-server-id
              (map
               (lambda (blocking-derivation-output-details-set-id)
-                (list build-server-id
-                      blocked-derivation-output-details-set-id
+                (list blocked-derivation-output-details-set-id
                       blocking-derivation-output-details-set-id))
               blocking-derivation-output-details-set-ids)))))))
    build-ids)
