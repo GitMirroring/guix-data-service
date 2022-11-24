@@ -184,7 +184,7 @@
                  (%thread-pool-threads
                   (assoc-ref opts 'thread-pool-threads))
                  (%thread-pool-idle-seconds
-                  120)
+                  60)
                  (%thread-pool-idle-thunk
                   (lambda ()
                     (close-thread-postgresql-connection))))
