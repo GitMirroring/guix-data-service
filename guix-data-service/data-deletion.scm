@@ -206,6 +206,10 @@ WHERE id IN (
   (with-postgresql-transaction
    conn
    (lambda (conn)
+     (obtain-advisory-transaction-lock
+      conn
+      'delete-revisions-from-branch)
+
      (delete-from-git-commits conn)
      (delete-jobs conn)
 
@@ -538,6 +542,10 @@ WHERE NOT EXISTS (
                          (with-postgresql-transaction
                           conn
                           (lambda (conn)
+                            (obtain-advisory-transaction-lock
+                             conn
+                             'delete-unreferenced-derivations)
+
                             (exec-query
                              conn
                              "
