@@ -2142,6 +2142,22 @@ SKIP LOCKED")
                   "vacuuming package derivations by guix revision range table"
                 (vacuum-package-derivations-table conn))
 
+              (with-time-logging
+                  "update-derivation-inputs-statistics"
+                (update-derivation-inputs-statistics conn))
+
+              (with-time-logging
+                  "vacuum-derivation-inputs-table"
+                (vacuum-derivation-inputs-table conn))
+
+              (with-time-logging
+                  "update-derivation-outputs-statistics"
+                (update-derivation-outputs-statistics conn))
+
+              (with-time-logging
+                  "vacuum-derivation-outputs-table"
+                (vacuum-derivation-outputs-table conn))
+
               #t)
             (begin
               (exec-query conn "ROLLBACK")
