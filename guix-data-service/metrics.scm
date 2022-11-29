@@ -20,7 +20,8 @@
   #:use-module (squee)
   #:export (fetch-high-level-table-size-metrics
             fetch-pg-stat-user-tables-metrics
-            fetch-pg-stat-user-indexes-metrics))
+            fetch-pg-stat-user-indexes-metrics
+            fetch-pg-stats-metrics))
 
 (define (fetch-high-level-table-size-metrics conn)
   ;; Adapted from https://wiki.postgresql.org/wiki/Disk_Usage
@@ -154,4 +155,21 @@ WHERE pg_stat_user_indexes.schemaname = 'guix_data_service'")
         (idx-tup-read  . ,idx_tup_read)
         (idx-tup-fetch . ,idx_tup_fetch)
         (bytes         . ,size_in_bytes))))
+   (exec-query conn query)))
+
+(define (fetch-pg-stats-metrics conn)
+  (define query
+    "
+SELECT tablename, attname, null_frac, n_distinct, correlation
+FROM pg_stats
+WHERE schemaname = 'guix_data_service'")
+
+  (map
+   (match-lambda
+     ((tablename attname null_frac n_distinct correlation)
+      `((table-name  . ,tablename)
+        (column-name . ,attname)
+        (null-frac   . ,(string->number null_frac))
+        (n-distinct  . ,(string->number n_distinct))
+        (correlation . ,(and=> correlation string->number)))))
    (exec-query conn query)))

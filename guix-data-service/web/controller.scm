@@ -151,6 +151,22 @@
                                            #:labels '(name))))
                                        pg-stat-indexes-fields))
 
+         (pg-stats-fields '(null-frac n-distinct correlation))
+
+         (pg-stats-metrics (map (lambda (field)
+                                  (cons
+                                   field
+                                   (make-gauge-metric
+                                    registry
+                                    (string-append
+                                     "pg_stats_"
+                                     (string-replace-substring
+                                      (symbol->string field)
+                                      "-"
+                                      "_"))
+                                    #:labels '(table column))))
+                                pg-stats-fields))
+
          (gc-metrics-updater
           (get-gc-metrics-updater registry)))
 
@@ -167,6 +183,9 @@
                 (pg-stat-user-indexes-metrics
                  (with-thread-postgresql-connection
                   fetch-pg-stat-user-indexes-metrics))
+                (pg-stats-metric-values
+                 (with-thread-postgresql-connection
+                  fetch-pg-stats-metrics))
                 (load-new-guix-revision-job-metrics
                  (with-thread-postgresql-connection
                   select-load-new-guix-revision-job-metrics)))
@@ -227,6 +246,24 @@
                                            '()))))))
                   field-values)))
              pg-stat-user-indexes-metrics)
+
+        (map (lambda (field-values)
+               (let ((table (assq-ref field-values 'table-name))
+                     (column (assq-ref field-values 'column-name)))
+                 (for-each
+                  (match-lambda
+                    (('table-name . _) #f)
+                    (('column-name . _) #f)
+                    ((_ . #f) #f)
+                    ((field . value)
+                     (let ((metric (or (assq-ref pg-stats-metrics field)
+                                       (error field))))
+                       (metric-set metric
+                                   value
+                                   #:label-values `((table . ,table)
+                                                    (column . ,column))))))
+                  field-values)))
+             pg-stats-metric-values)
 
         (for-each (match-lambda
                     ((repository-label state count)
