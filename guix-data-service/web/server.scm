@@ -27,6 +27,7 @@
   #:use-module (ice-9 atomic)
   #:use-module (fibers web server)
   #:use-module (prometheus)
+  #:use-module (guix-data-service database)
   #:use-module (guix-data-service web controller)
   #:use-module (guix-data-service web util)
   #:export (start-guix-data-service-web-server))
@@ -65,6 +66,8 @@
 
   (define render-metrics
     (make-render-metrics registry))
+
+  (%database-metrics-registry registry)
 
   (call-with-error-handling
    (lambda ()
