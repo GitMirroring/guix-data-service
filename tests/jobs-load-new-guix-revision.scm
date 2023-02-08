@@ -59,7 +59,8 @@
          (mock
           ((guix-data-service jobs load-new-guix-revision)
            extract-information-from
-           (lambda (conn store guix-revision-id commit store-path)
+           (lambda* (conn store guix-revision-id commit store-path
+                          #:key skip-system-tests?)
              #t))
 
           (mock
@@ -170,7 +171,8 @@
           (mock
            ((guix-data-service jobs load-new-guix-revision)
             extract-information-from
-            (lambda (conn store git-repository-id commit store-path)
+            (lambda* (conn store git-repository-id commit store-path
+                           #:key skip-system-tests?)
               #f))
 
            (mock

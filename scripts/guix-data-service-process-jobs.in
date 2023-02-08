@@ -41,7 +41,10 @@
                 (lambda (opt name arg result)
                   (alist-cons 'latest-branch-revision-max-processes
                               (string->number arg)
-                              result)))))
+                              result)))
+        (option '("skip-system-tests") #f #f
+                (lambda (opt name _ result)
+                  (alist-cons 'skip-system-tests #t result)))))
 
 (define %default-options
   ;; Alist of default option values
@@ -70,4 +73,6 @@
                    #:max-processes (assq-ref opts 'max-processes)
                    #:latest-branch-revision-max-processes
                    (or (assq-ref opts 'latest-branch-revision-max-processes)
-                       (* 2 (assq-ref opts 'max-processes)))))))
+                       (* 2 (assq-ref opts 'max-processes)))
+                   #:skip-system-tests?
+                   (assq-ref opts 'skip-system-tests)))))

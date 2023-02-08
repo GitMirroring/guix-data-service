@@ -26,14 +26,19 @@
             default-max-processes))
 
 (define* (process-jobs conn #:key max-processes
-                       latest-branch-revision-max-processes)
+                       latest-branch-revision-max-processes
+                       skip-system-tests?)
   (define (fetch-new-jobs)
     (fetch-unlocked-jobs conn))
 
   (define (process-job job-id)
-    (execlp "guix-data-service-process-job"
-            "guix-data-service-process-job"
-            job-id))
+    (apply execlp
+           "guix-data-service-process-job"
+           "guix-data-service-process-job"
+           job-id
+           (if skip-system-tests?
+               '("--skip-system-tests")
+               '())))
 
   (define (handle-job-failure job-id)
     (record-job-event conn job-id "failure")

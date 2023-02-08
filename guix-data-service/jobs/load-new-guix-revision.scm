@@ -1473,7 +1473,8 @@ WHERE job_id = $1")
 
     inf))
 
-(define (extract-information-from conn store guix-revision-id commit store-path)
+(define* (extract-information-from conn store guix-revision-id commit store-path
+                                   #:key skip-system-tests?)
   (simple-format #t "debug: extract-information-from: ~A\n" store-path)
 
   (let ((inf (start-inferior-for-data-extration store store-path)))
@@ -1490,8 +1491,12 @@ WHERE job_id = $1")
                 (with-time-logging "getting inferior derivations"
                   (all-inferior-package-derivations store inf packages)))
                (inferior-system-tests
-                (with-time-logging "getting inferior system tests"
-                  (all-inferior-system-tests inf store)))
+                (if skip-system-tests?
+                    (begin
+                      (simple-format #t "debug: skipping system tests\n")
+                      '())
+                    (with-time-logging "getting inferior system tests"
+                      (all-inferior-system-tests inf store))))
                (packages-data
                 (with-time-logging "getting all inferior package data"
                   (all-inferior-packages-data inf packages))))
@@ -1636,7 +1641,8 @@ WHERE job_id = $1")
 
 (prevent-inlining-for-tests load-channel-instances)
 
-(define (load-new-guix-revision conn store git-repository-id commit)
+(define* (load-new-guix-revision conn store git-repository-id commit
+                                 #:key skip-system-tests?)
   (let* ((git-repository-fields
           (select-git-repository conn git-repository-id))
          (git-repository-url
@@ -1663,7 +1669,9 @@ WHERE job_id = $1")
           (and
            (extract-information-from conn store
                                      guix-revision-id
-                                     commit store-item)
+                                     commit store-item
+                                     #:skip-system-tests?
+                                     skip-system-tests?)
 
            (if (defined? 'channel-news-for-commit
                  (resolve-module '(guix channels)))
@@ -2082,7 +2090,7 @@ SKIP LOCKED")
 
 (prevent-inlining-for-tests setup-logging)
 
-(define (process-load-new-guix-revision-job id)
+(define* (process-load-new-guix-revision-job id #:key skip-system-tests?)
   (with-postgresql-connection
    (simple-format #f "load-new-guix-revision ~A" id)
    (lambda (conn)
@@ -2121,7 +2129,9 @@ SKIP LOCKED")
                              (load-new-guix-revision conn
                                                      store
                                                      git-repository-id
-                                                     commit))))
+                                                     commit
+                                                     #:skip-system-tests?
+                                                     skip-system-tests?))))
                         (lambda (key . args)
                           (simple-format (current-error-port)
                                          "error: load-new-guix-revision: ~A ~A\n"
