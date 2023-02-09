@@ -278,8 +278,9 @@
         (list (build-response
                #:code 200
                #:headers '((content-type . (text/plain))))
-              (lambda (port)
-                (write-metrics registry port)))))))
+              (call-with-output-string
+                (lambda (port)
+                  (write-metrics registry port))))))))
 
 (define (render-derivation derivation-file-name)
   (letpar& ((derivation
