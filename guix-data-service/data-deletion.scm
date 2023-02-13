@@ -222,7 +222,7 @@ WHERE id IN (
         conn
         (string-append
          "
-DROP TABLE package_derivations_by_guix_revision_range_git_branch_"
+DROP TABLE IF EXISTS package_derivations_by_guix_revision_range_git_branch_"
          (number->string git-branch-id) ";")))
 
      (delete-guix-revisions conn git-repository-id commits))))
