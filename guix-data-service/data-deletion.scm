@@ -385,6 +385,18 @@ DELETE FROM builds WHERE id IN ("
           (string-join build-ids ",")
           ")")))))
 
+  (define (delete-blocked-builds-for-derivation-output-details-set
+           conn
+           derivation-output-details-set-id)
+    (exec-query
+     conn
+     "
+DELETE FROM blocked_builds
+WHERE blocked_derivation_output_details_set_id = $1
+   OR blocking_derivation_output_details_set_id = $2"
+     (list derivation-output-details-set-id
+           derivation-output-details-set-id)))
+
   (define (delete-unreferenced-derivations-source-files conn)
     (exec-query
      conn
@@ -472,6 +484,10 @@ WHERE derivation_id = $1"
              (when (<= (string->number count)
                        1)
                (delete-builds-for-derivation-output-details-set
+                conn
+                derivation-output-details-set-id)
+
+               (delete-blocked-builds-for-derivation-output-details-set
                 conn
                 derivation-output-details-set-id)
 
