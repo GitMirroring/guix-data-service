@@ -345,7 +345,7 @@ SELECT base_packages.name, base_packages.version,
                   SELECT 1
                   FROM blocked_builds
                   WHERE blocked_derivation_output_details_set_id
-                         = builds.derivation_output_details_set_id
+                         = base_packages.derivation_output_details_set_id
                )
              )
              ORDER BY latest_build_status.timestamp
@@ -376,7 +376,7 @@ SELECT base_packages.name, base_packages.version,
                   SELECT 1
                   FROM blocked_builds
                   WHERE blocked_derivation_output_details_set_id
-                         = builds.derivation_output_details_set_id
+                         = target_packages.derivation_output_details_set_id
                )
              )
              ORDER BY latest_build_status.timestamp
