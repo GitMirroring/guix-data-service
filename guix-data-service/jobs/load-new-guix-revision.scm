@@ -432,7 +432,6 @@ WHERE job_id = $1")
                            column)))))
           (all-system-tests)))))
 
-  (peek "GUIX SOURCE" guix-source)
   (catch
     #t
     (lambda ()
