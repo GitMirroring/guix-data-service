@@ -218,13 +218,6 @@
 
            (pid-file (assq-ref opts 'pid-file)))
 
-      (call-with-new-thread
-       (lambda ()
-         (with-postgresql-connection-per-thread
-          "backfill"
-          (lambda ()
-            (backfill-guix-revision-package-derivation-distribution-counts)))))
-
       (when pid-file
         (call-with-output-file pid-file
           (lambda (port)
@@ -282,6 +275,13 @@
             (exit 1))
 
           (atomic-box-set! startup-completed #t)))
+
+      (call-with-new-thread
+       (lambda ()
+         (with-postgresql-connection-per-thread
+          "backfill"
+          (lambda ()
+            (backfill-guix-revision-package-derivation-distribution-counts)))))
 
       (start-substitute-query-thread)
 
