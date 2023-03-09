@@ -2175,6 +2175,10 @@ SKIP LOCKED")
                   "vacuuming package derivations by guix revision range table"
                 (vacuum-package-derivations-table conn))
 
+              (with-time-logging
+                  "vacuum-derivation-inputs-table"
+                (vacuum-derivation-inputs-table conn))
+
               (match (exec-query
                       conn
                       "SELECT reltuples::bigint FROM pg_class WHERE relname = 'derivation_inputs'")
@@ -2189,16 +2193,12 @@ SKIP LOCKED")
                      (update-derivation-inputs-statistics conn)))))
 
               (with-time-logging
-                  "vacuum-derivation-inputs-table"
-                (vacuum-derivation-inputs-table conn))
+                  "vacuum-derivation-outputs-table"
+                (vacuum-derivation-outputs-table conn))
 
               (with-time-logging
                   "update-derivation-outputs-statistics"
                 (update-derivation-outputs-statistics conn))
-
-              (with-time-logging
-                  "vacuum-derivation-outputs-table"
-                (vacuum-derivation-outputs-table conn))
 
               #t)
             (begin
