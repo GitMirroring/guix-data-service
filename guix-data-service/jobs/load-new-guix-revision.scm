@@ -1595,7 +1595,13 @@ WHERE job_id = $1")
                                package-derivation-ids)
               (simple-format
                #t "Successfully loaded ~A package/derivation pairs\n"
-               ids-count))))
+               ids-count))
+
+            (with-time-logging
+                "insert-guix-revision-package-derivation-distribution-counts"
+              (insert-guix-revision-package-derivation-distribution-counts
+               conn
+               guix-revision-id))))
         #t)
       (lambda (key . args)
         (simple-format (current-error-port)

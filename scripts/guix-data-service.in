@@ -37,6 +37,7 @@
              (guix-data-service config)
              (guix-data-service database)
              (guix-data-service substitutes)
+             (guix-data-service model guix-revision-package-derivation)
              (guix-data-service web server)
              (guix-data-service web controller)
              (guix-data-service web nar controller))
@@ -216,6 +217,13 @@
                 (assq-ref opts 'postgresql-statement-timeout)))))
 
            (pid-file (assq-ref opts 'pid-file)))
+
+      (call-with-new-thread
+       (lambda ()
+         (with-postgresql-connection-per-thread
+          "backfill"
+          (lambda ()
+            (backfill-guix-revision-package-derivation-distribution-counts)))))
 
       (when pid-file
         (call-with-output-file pid-file
