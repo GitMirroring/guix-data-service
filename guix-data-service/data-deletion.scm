@@ -118,7 +118,8 @@ DELETE FROM ~A WHERE ~A IN (VALUES ~A)"
          "guix_revision_lint_checkers"
          "guix_revision_lint_warnings"
          "guix_revision_package_derivations"
-         "guix_revision_system_test_derivations"))
+         "guix_revision_system_test_derivations"
+         "guix_revision_package_derivation_distribution_counts"))
 
       (exec-query
        conn
