@@ -214,7 +214,10 @@
                                    2))
                          #:idle-seconds 60
                          #:idle-thunk
-                         close-thread-postgresql-connection)))
+                         close-thread-postgresql-connection))
+
+                       (thread-pool-request-timeout 10))
+
                     (start-guix-data-service-web-server
                      (assq-ref opts 'port)
                      (assq-ref opts 'host)
