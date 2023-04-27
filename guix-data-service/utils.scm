@@ -185,7 +185,7 @@
                (head (defer-to-thread-pool-channel
                        (lambda ()
                          (apply proc heads)))))
-           (cons (fetch-result-of-defered-thunk head) tail)))
+           (cons (fetch-result-of-defered-thunks head) tail)))
         (_
          '())))))
 
