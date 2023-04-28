@@ -50,7 +50,6 @@
               (simple-format #t "\nQuerying ~A\n" url)
               (catch #t
                 (lambda ()
-                  (simple-format #t "\nFetching narinfo files\n")
                   (fetch-narinfo-files conn id url revision-commits
                                        #:specific-outputs
                                        outputs))
@@ -69,56 +68,67 @@
 (define* (fetch-narinfo-files conn build-server-id build-server-url
                               revision-commits
                               #:key specific-outputs)
-  (define outputs
-    (or specific-outputs
-        (select-outputs-without-known-nar-entries
-         conn
-         build-server-id
-         revision-commits
-         #:build-success-after
-         (if (null? revision-commits)
-             (time-utc->date
-              (subtract-duration (current-time)
-                                 (make-time time-duration 0 (* 60 5)))
-              0)                        ; tz-offset
-             #f))))
+  (let loop ((last-id #f)
+             (requests 0)
+             (success-responses 0))
+    (let ((outputs-chunk
+           (or specific-outputs
+               (select-outputs-without-known-nar-entries
+                conn
+                build-server-id
+                revision-commits
+                #:build-success-after
+                (if (null? revision-commits)
+                    (time-utc->date
+                     (subtract-duration (current-time)
+                                        (make-time time-duration 0 (* 60 5)))
+                     0)                        ; tz-offset
+                    #f)
+                #:after-id last-id))))
 
-  (simple-format #t "Querying ~A outputs\n"
-                 (length outputs))
+      (unless (null? outputs-chunk)
+        (let* ((narinfos
+                (lookup-narinfos (string-trim-right build-server-url #\/)
+                                 (map car outputs-chunk)))
+               (narinfos-count
+                (length narinfos))
+               (total-requested
+                (+ requests (length outputs-chunk)))
+               (total-narinfos
+                (+ success-responses narinfos-count)))
 
-  (chunk-for-each!
-   (lambda (outputs-chunk)
-     (let ((narinfos
-            (lookup-narinfos (string-trim-right build-server-url #\/)
-                             outputs-chunk)))
+          (simple-format #t "Fetched ~A narinfos from ~A (total requested: ~A, total narinfos: ~A)\n"
+                         (length narinfos)
+                         build-server-url
+                         total-requested
+                         total-narinfos)
 
-       (simple-format #t "Got ~A narinfo files\n"
-                      (length narinfos))
+          (let ((filtered-narinfos
+                 (filter-map
+                  (lambda (narinfo)
+                    (if (> (narinfo-size narinfo)
+                           %narinfo-max-size)
+                        (begin
+                          (simple-format (current-error-port)
+                                         "narinfo ~A has excessive size ~A\n"
+                                         (narinfo-path narinfo)
+                                         (narinfo-size narinfo))
+                          #f)
+                        narinfo))
+                  narinfos)))
 
-       (let ((filtered-narinfos
-              (filter-map
-               (lambda (narinfo)
-                 (if (> (narinfo-size narinfo)
-                        %narinfo-max-size)
-                     (begin
-                       (simple-format (current-error-port)
-                                      "narinfo ~A has excessive size ~A\n"
-                                      (narinfo-path narinfo)
-                                      (narinfo-size narinfo))
-                       #f)
-                     narinfo))
-               narinfos)))
-
-         (unless (null? filtered-narinfos)
-           (with-postgresql-transaction
-            conn
-            (lambda (conn)
-              (record-narinfo-details-and-return-ids
+            (unless (null? filtered-narinfos)
+              (with-postgresql-transaction
                conn
-               build-server-id
-               filtered-narinfos)))))))
-   2000
-   outputs))
+               (lambda (conn)
+                 (record-narinfo-details-and-return-ids
+                  conn
+                  build-server-id
+                  filtered-narinfos)))))
+
+          (loop (second (last outputs-chunk))
+                total-requested
+                total-narinfos))))))
 
 (define (start-substitute-query-thread)
   (call-with-new-thread

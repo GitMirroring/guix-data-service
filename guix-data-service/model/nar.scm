@@ -381,7 +381,9 @@ ORDER BY COUNT(*) DESC")
           build-server-id
           guix-revision-commits
           #:key
-          build-success-after)
+          build-success-after
+          after-id
+          (limit 2000))
   (define query
     (string-append
      "
@@ -440,16 +442,25 @@ WHERE derivation_output_details.path NOT IN (
                        ",")
           ")
   )"))
+     (if after-id
+         (string-append
+          "
+  AND derivation_output_details.id > " after-id)
+         "")
      "
-ORDER BY derivation_output_details.id DESC
-LIMIT 100000"))
+ORDER BY derivation_output_details.id ASC"
+     (if limit
+         (string-append
+          "
+LIMIT " (number->string limit))
+         "")))
 
-  (map car (exec-query conn
-                       query
-                       `(,(number->string build-server-id)
-                         ,@(if build-success-after
-                               (list (date->string build-success-after "~1 ~3"))
-                               '())))))
+  (exec-query conn
+              query
+              `(,(number->string build-server-id)
+                ,@(if build-success-after
+                      (list (date->string build-success-after "~1 ~3"))
+                      '()))))
 
 (define (select-nars-for-output conn output-file-name)
   (define query
