@@ -22,6 +22,7 @@
   #:use-module (ice-9 threads)
   #:use-module (guix substitutes)
   #:use-module (guix narinfo)
+  #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service model build-server)
   #:use-module (guix-data-service model git-branch)
@@ -85,34 +86,39 @@
   (simple-format #t "Querying ~A outputs\n"
                  (length outputs))
 
-  (let ((narinfos
-         (lookup-narinfos (string-trim-right build-server-url #\/) outputs)))
+  (chunk-for-each!
+   (lambda (outputs-chunk)
+     (let ((narinfos
+            (lookup-narinfos (string-trim-right build-server-url #\/)
+                             outputs-chunk)))
 
-    (simple-format #t "Got ~A narinfo files\n"
-                   (length narinfos))
+       (simple-format #t "Got ~A narinfo files\n"
+                      (length narinfos))
 
-    (let ((filtered-narinfos
-           (filter-map
-            (lambda (narinfo)
-              (if (> (narinfo-size narinfo)
-                     %narinfo-max-size)
-                  (begin
-                    (simple-format (current-error-port)
-                                   "narinfo ~A has excessive size ~A\n"
-                                   (narinfo-path narinfo)
-                                   (narinfo-size narinfo))
-                    #f)
-                  narinfo))
-            narinfos)))
+       (let ((filtered-narinfos
+              (filter-map
+               (lambda (narinfo)
+                 (if (> (narinfo-size narinfo)
+                        %narinfo-max-size)
+                     (begin
+                       (simple-format (current-error-port)
+                                      "narinfo ~A has excessive size ~A\n"
+                                      (narinfo-path narinfo)
+                                      (narinfo-size narinfo))
+                       #f)
+                     narinfo))
+               narinfos)))
 
-      (unless (null? filtered-narinfos)
-        (with-postgresql-transaction
-         conn
-         (lambda (conn)
-           (record-narinfo-details-and-return-ids
+         (unless (null? filtered-narinfos)
+           (with-postgresql-transaction
             conn
-            build-server-id
-            filtered-narinfos)))))))
+            (lambda (conn)
+              (record-narinfo-details-and-return-ids
+               conn
+               build-server-id
+               filtered-narinfos)))))))
+   2000
+   outputs))
 
 (define (start-substitute-query-thread)
   (call-with-new-thread
