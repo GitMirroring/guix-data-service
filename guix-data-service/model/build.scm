@@ -146,7 +146,7 @@ ORDER BY status"))
             `(("guix_revisions.commit = $" . ,revision-commit))
             '())
       ,@(if system
-            `(("derivations.system_id = $" .
+            `(("package_derivations.system_id = $" .
                ,(number->string (system->system-id conn system))))
             '())
       ,@(if target
