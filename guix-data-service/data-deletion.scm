@@ -212,6 +212,8 @@ WHERE id IN (
       conn
       'delete-revisions-from-branch)
 
+     (exec-query conn "SET LOCAL lock_timeout = '5s';")
+
      (delete-from-git-commits conn)
      (delete-jobs conn)
 
@@ -580,6 +582,8 @@ WHERE NOT EXISTS (
                           conn
                           "
 SET CONSTRAINTS derivations_by_output_details_set_derivation_id_fkey DEFERRED")
+
+                         (exec-query conn "SET LOCAL lock_timeout = '5s';")
 
                          (maybe-delete-derivation conn
                                                   derivation-id))))))
