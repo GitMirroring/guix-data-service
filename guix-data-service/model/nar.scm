@@ -301,10 +301,8 @@ ORDER BY build_server_id DESC, system, target, build_server_id, substitute_known
                             count))))
              rest))))
    (group-to-alist
-    (match-lambda
-      ((build-server-id system target substitute-known? count)
-       (cons build-server-id
-             (list system target substitute-known? count))))
+    ;; Group by build-server-id
+    identity
     (map (match-lambda
            ((build_server_id system target substitutes_known count)
             (list (string->number build_server_id)
