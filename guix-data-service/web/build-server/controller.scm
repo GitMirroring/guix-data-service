@@ -23,6 +23,7 @@
   #:use-module (fibers)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
+  #:use-module (guix-data-service substitutes)
   #:use-module (guix-data-service web render)
   #:use-module (guix-data-service web query-parameters)
   #:use-module (guix-data-service jobs load-new-guix-revision)
@@ -233,7 +234,10 @@
        (lambda (ids)
          (call-via-thread-pool-channel
           (lambda (conn)
-            (handle-removing-blocking-build-entries-for-successful-builds conn ids)))))
+            (handle-removing-blocking-build-entries-for-successful-builds conn ids)))
+
+         (request-query-of-build-server-substitutes build-server-id
+                                                    ids)))
 
       (with-build-ids-for-status
        items

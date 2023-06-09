@@ -20,16 +20,21 @@
   #:use-module (srfi srfi-19)
   #:use-module (ice-9 match)
   #:use-module (ice-9 threads)
+  #:use-module (fibers)
+  #:use-module (fibers channels)
   #:use-module (guix substitutes)
   #:use-module (guix narinfo)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
+  #:use-module (guix-data-service model build)
   #:use-module (guix-data-service model build-server)
   #:use-module (guix-data-service model git-branch)
   #:use-module (guix-data-service model git-repository)
   #:use-module (guix-data-service model nar)
   #:export (query-build-server-substitutes
-            start-substitute-query-thread))
+            start-substitute-query-threads
+
+            request-query-of-build-server-substitutes))
 
 (define verbose-output?
   (make-parameter #f))
@@ -130,7 +135,63 @@
                 total-requested
                 total-narinfos))))))
 
-(define (start-substitute-query-thread)
+(define %substitute-query-channel #f)
+
+(define (request-query-of-build-server-substitutes build-server-id
+                                                   build-ids)
+  (spawn-fiber
+   (lambda ()
+     (and=> %substitute-query-channel
+            (lambda (channel)
+              (put-message channel (cons build-server-id build-ids)))))))
+
+(define (start-substitute-query-threads)
+  (define channel
+    (make-channel))
+
+  (set! %substitute-query-channel channel)
+
+  (call-with-new-thread
+   (lambda ()
+     (while #t
+       (with-exception-handler
+           (lambda (exn)
+             (simple-format
+              (current-error-port)
+              "exception in request substitute query thread: ~A\n"
+              exn))
+         (lambda ()
+           (with-throw-handler #t
+             (lambda ()
+               (with-postgresql-connection
+                "request-substitute-query-thread"
+                (lambda (conn)
+                  (while #t
+                    (match (get-message channel)
+                      ((build-server-id . build-ids)
+
+                       (let ((outputs
+                              (delete-duplicates!
+                               (append-map!
+                                (lambda (build-id)
+                                  (select-build-outputs conn build-id))
+                                build-ids))))
+
+                         (simple-format
+                          (current-output-port)
+                          "querying for ~A outputs from build server ~A\n"
+                          (length outputs)
+                          build-server-id)
+
+                         (query-build-server-substitutes
+                          conn
+                          (list build-server-id)
+                          #f
+                          outputs))))))))
+             (lambda _
+               (backtrace))))
+         #:unwind? #t))))
+
   (call-with-new-thread
    (lambda ()
      (while #t

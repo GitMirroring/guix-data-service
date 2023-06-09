@@ -293,6 +293,6 @@
           (lambda ()
             (backfill-guix-revision-package-derivation-distribution-counts)))))
 
-      (start-substitute-query-thread)
+      (start-substitute-query-threads)
 
       (join-thread server-thread))))
