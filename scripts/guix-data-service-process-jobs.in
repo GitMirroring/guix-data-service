@@ -65,6 +65,8 @@
    %default-options))
 
 (let ((opts (parse-options (cdr (program-arguments)))))
+  (run-sqitch)
+
   (with-postgresql-connection
    "process-jobs"
    (lambda (conn)
