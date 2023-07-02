@@ -323,11 +323,6 @@ WHERE status IN ('failed', 'failed-dependency', 'failed-other', 'canceled')
     WHERE other_builds.derivation_output_details_set_id =
           builds.derivation_output_details_set_id
       AND other_latest_build_status.status IN ('succeeded', 'scheduled')
-  )
-  AND NOT EXISTS (
-    SELECT 1
-    FROM blocked_builds
-    WHERE blocking_derivation_output_details_set_id = builds.derivation_output_details_set_id
   )")
 
   (let ((build-ids
