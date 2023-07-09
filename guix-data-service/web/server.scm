@@ -118,5 +118,6 @@ port. Also, the port used can be changed by passing the --port option.\n"
                    #:host host
                    #:port port))
                 #:unwind? #t)))
-          (wait finished?))))
+          (wait finished?))
+        #:parallelism 4))
      finished?)))
