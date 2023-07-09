@@ -9,7 +9,9 @@
   (eval put 'with-time-logging 'scheme-indent-function 1)
   (eval put 'make-parameter 'scheme-indent-function 1)
   (eval put 'letpar 'scheme-indent-function 1)
-  (eval put 'letpar& 'scheme-indent-function 1))
+  (eval put 'letpar& 'scheme-indent-function 1)
+  (eval put 'call-with-resource-from-pool 'scheme-indent-function 1)
+  (eval put 'with-resource-from-pool 'scheme-indent-function 2))
  (texinfo-mode
   (indent-tabs-mode)
   (fill-column . 72)))

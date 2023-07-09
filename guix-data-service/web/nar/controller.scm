@@ -34,6 +34,7 @@
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service web render)
+  #:use-module (guix-data-service web controller)
   #:use-module (guix-data-service web nar html)
   #:use-module (guix-data-service model derivation)
   #:export (nar-controller
@@ -99,11 +100,9 @@
                     mime-types
                     file-name)
   (or
-   (and=> (parallel-via-thread-pool-channel
-           (with-thread-postgresql-connection
-            (lambda (conn)
-              (select-serialized-derivation-by-file-name conn
-                                                         file-name))))
+   (and=> (with-resource-from-pool (reserved-connection-pool) conn
+            (select-serialized-derivation-by-file-name conn
+                                                       file-name))
           (lambda (derivation-text)
             (let ((derivation-bytevector
                    (string->bytevector derivation-text
@@ -130,11 +129,9 @@
                          mime-types
                          file-name)
   (or
-   (and=> (parallel-via-thread-pool-channel
-           (with-thread-postgresql-connection
-            (lambda (conn)
-              (select-derivation-source-file-nar-data-by-file-name conn
-                                                                   file-name))))
+   (and=> (with-resource-from-pool (reserved-connection-pool) conn
+            (select-derivation-source-file-nar-data-by-file-name conn
+                                                                 file-name))
           (lambda (data)
             (list (build-response
                    #:code 200
@@ -150,11 +147,9 @@
 (define (render-narinfo request
                         hash)
   (or
-   (and=> (parallel-via-thread-pool-channel
-           (with-thread-postgresql-connection
-            (lambda (conn)
-              (select-derivation-by-file-name-hash conn
-                                                   hash))))
+   (and=> (with-resource-from-pool (reserved-connection-pool) conn
+            (select-derivation-by-file-name-hash conn
+                                                 hash))
           (lambda (derivation)
             (list (build-response
                    #:code 200
@@ -162,17 +157,15 @@
                   (let ((derivation-file-name (second derivation)))
                     (letpar&
                         ((derivation-text
-                          (with-thread-postgresql-connection
-                           (lambda (conn)
-                             (select-serialized-derivation-by-file-name
-                              conn
-                              derivation-file-name))))
+                          (with-resource-from-pool (reserved-connection-pool) conn
+                            (select-serialized-derivation-by-file-name
+                             conn
+                             derivation-file-name)))
                          (derivation-references
-                          (with-thread-postgresql-connection
-                           (lambda (conn)
-                             (select-derivation-references-by-derivation-id
-                              conn
-                              (first derivation))))))
+                          (with-resource-from-pool (reserved-connection-pool) conn
+                            (select-derivation-references-by-derivation-id
+                             conn
+                             (first derivation)))))
                       (let* ((derivation-bytevector
                               (string->bytevector derivation-text
                                                   "ISO-8859-1"))
@@ -195,11 +188,9 @@
                         (narinfo-string derivation-file-name
                                         nar-bytevector
                                         derivation-references)))))))
-   (and=> (parallel-via-thread-pool-channel
-           (with-thread-postgresql-connection
-            (lambda (conn)
-              (select-derivation-source-file-data-by-file-name-hash conn
-                                                                    hash))))
+   (and=> (with-resource-from-pool (reserved-connection-pool) conn
+            (select-derivation-source-file-data-by-file-name-hash conn
+                                                                  hash))
           (match-lambda
             ((store-path compression compressed-size
                          hash-algorithm hash uncompressed-size)

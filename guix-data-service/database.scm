@@ -28,6 +28,7 @@
             run-sqitch
 
             with-postgresql-connection
+            open-postgresql-connection
 
             with-postgresql-connection-per-thread
             with-thread-postgresql-connection
