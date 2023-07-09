@@ -36,6 +36,8 @@
   #:use-module (guix packages)
   #:use-module (guix derivations)
   #:use-module (guix build utils)
+  #:use-module ((guix build syscalls)
+                #:select (set-thread-name))
   #:use-module (guix-data-service config)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service utils)
@@ -170,6 +172,11 @@ VALUES (nextval('" (log-part-sequence-name job_id) "'), $1, $2)")
      (setvbuf port-to-write-to 'line)
      (call-with-new-thread
       (lambda ()
+        (catch 'system-error
+          (lambda ()
+            (set-thread-name "inferior logging"))
+          (const #t))
+
         (with-postgresql-connection
          (simple-format #f "~A inferior error logging" job-id)
          (lambda (logging-conn)

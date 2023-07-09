@@ -24,6 +24,8 @@
   #:use-module (fibers channels)
   #:use-module (guix substitutes)
   #:use-module (guix narinfo)
+  #:use-module ((guix build syscalls)
+                #:select (set-thread-name))
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service model build)
@@ -155,6 +157,11 @@
 
   (call-with-new-thread
    (lambda ()
+     (catch 'system-error
+       (lambda ()
+         (set-thread-name "request substitute query"))
+       (const #t))
+
      (while #t
        (with-exception-handler
            (lambda (exn)
@@ -196,6 +203,11 @@
 
   (call-with-new-thread
    (lambda ()
+     (catch 'system-error
+       (lambda ()
+         (set-thread-name "bulk substitute query"))
+       (const #t))
+
      (while #t
        (with-exception-handler
            (lambda (exn)
