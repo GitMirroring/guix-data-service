@@ -92,7 +92,7 @@
                     postgresql-statement-timeout))
                  (floor (/ postgresql-connections 2))))
 
-               (resource-pool-default-timeout 10))
+               (resource-pool-default-timeout 5))
 
             (let ((render-metrics
                    (make-render-metrics registry)))
