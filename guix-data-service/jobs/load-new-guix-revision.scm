@@ -970,7 +970,7 @@ WHERE job_id = $1")
                        ;; location.
                        (let ((a-location (inferior-package-location a))
                              (b-location (inferior-package-location b)))
-                         (< (location-line a-location)
+                         (> (location-line a-location)
                             (location-line b-location)))
                        (string<? a-version
                                  b-version)))
