@@ -48,8 +48,8 @@
   (match method-and-path-components
     (('GET "repositories")
      (letpar& ((git-repositories
-                (with-resource-from-pool (connection-pool) conn
-                 all-git-repositories)))
+                (call-with-resource-from-pool (connection-pool)
+                  all-git-repositories)))
        (case (most-appropriate-mime-type
               '(application/json text/html)
               mime-types)
