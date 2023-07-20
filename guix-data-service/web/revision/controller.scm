@@ -1066,8 +1066,8 @@
                      #:after-name (assq-ref query-parameters 'after_name)
                      #:include-builds? (member "builds" fields)))))
              (build-server-urls
-              (with-resource-from-pool (connection-pool) conn
-               select-build-server-urls-by-id)))
+              (call-with-resource-from-pool (connection-pool)
+                select-build-server-urls-by-id)))
           (let ((show-next-page?
                  (if all-results
                      #f
@@ -1178,8 +1178,8 @@
                  #:after-derivation-file-name
                  (assq-ref query-parameters 'after_name))))
              (build-server-urls
-              (with-resource-from-pool (connection-pool) conn
-               select-build-server-urls-by-id)))
+              (call-with-resource-from-pool (connection-pool)
+                select-build-server-urls-by-id)))
           (let ((show-next-page?
                  (if all-results
                      #f
