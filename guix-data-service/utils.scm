@@ -18,6 +18,7 @@
 (define-module (guix-data-service utils)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-11)
+  #:use-module (ice-9 ftw)
   #:use-module (ice-9 match)
   #:use-module (ice-9 format)
   #:use-module (ice-9 threads)
@@ -48,6 +49,7 @@
             delete-duplicates/sort!
 
             get-gc-metrics-updater
+            get-port-metrics-updater
 
             call-with-sigint
             run-server/patched))
@@ -450,6 +452,29 @@ available.  Return the resource once PROC has returned."
           (let ((value (assq-ref stats name)))
             (metric-set metric value))))
        metrics))))
+
+(define (get-port-metrics-updater registry)
+  (let ((ports-metric
+         (make-gauge-metric registry "guile_ports_total"))
+        (fds-metric
+         (make-gauge-metric registry "file_descriptors_total")))
+    (lambda ()
+      (let ((count 0))
+        (port-for-each
+         (lambda _
+           (set! count (+ 1 count))))
+
+        (metric-set ports-metric count))
+
+      (metric-set
+       fds-metric
+       (length
+        ;; In theory 'scandir' cannot return #f, but in practice,
+        ;; we've seen it before.
+        (or (scandir "/proc/self/fd"
+                     (lambda (file)
+                       (not (member file '("." "..")))))
+            '()))))))
 
 ;; This variant of run-server from the fibers library supports running
 ;; multiple servers within one process.
