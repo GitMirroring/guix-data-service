@@ -160,3 +160,6 @@ order.
 ** Track package replacements (grafts)
 ** Provide data in RDF formats (TTL, XML, ...)
 ** Provide statistics about Guix over time (with graphs)
+** Receive UDP messages about pushes to Savannah
+
+https://lists.gnu.org/archive/html/guix-devel/2023-09/msg00153.html
