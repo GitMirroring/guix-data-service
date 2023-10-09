@@ -69,6 +69,7 @@ check-with-tmp-database:
 
 SOURCES =									\
   guix-data-service/branch-updated-emails.scm					\
+  guix-data-service/poll-git-repository.scm					\
   guix-data-service/builds.scm							\
   guix-data-service/comparison.scm						\
   guix-data-service/config.scm							\

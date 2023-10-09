@@ -21,7 +21,8 @@
   #:use-module (squee)
   #:use-module (srfi srfi-19)
   #:use-module (guix-data-service model utils)
-  #:export (insert-git-commit-entry))
+  #:export (insert-git-commit-entry
+            git-commit-exists?))
 
 (define (insert-git-commit-entry conn
                                  git-branch-id
@@ -36,3 +37,11 @@ ON CONFLICT DO NOTHING"
    (list commit
          (number->string git-branch-id)
          (date->string datetime "~s"))))
+
+(define (git-commit-exists? conn commit)
+  (match (exec-query
+          conn
+          "SELECT 1 FROM git_commits WHERE commit = $1"
+          (list commit))
+    (#f #f)
+    (_ #t)))

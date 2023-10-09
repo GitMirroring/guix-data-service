@@ -39,6 +39,7 @@
             check-test-database!
 
             with-advisory-session-lock
+            with-advisory-session-lock/log-time
             obtain-advisory-transaction-lock
 
             exec-query-with-null-handling))
@@ -297,6 +298,22 @@
         (exec-query conn
                     "SELECT pg_advisory_unlock($1)"
                     (list lock-number))))))
+
+(define (with-advisory-session-lock/log-time conn lock f)
+  (simple-format #t "debug: Acquiring advisory session lock: ~A\n" lock)
+  (let ((start-time (current-time)))
+    (with-advisory-session-lock
+     conn
+     lock
+     (lambda ()
+       (let ((time-taken (- (current-time) start-time)))
+         (simple-format #t "debug: Finished aquiring lock ~A, took ~A seconds\n"
+                        lock time-taken))
+       (let ((result (f)))
+         (let ((time-spent (- (current-time) start-time)))
+           (simple-format #t "debug: Releasing lock ~A, spent ~A seconds\n"
+                          lock time-spent))
+         result)))))
 
 (define (obtain-advisory-transaction-lock conn lock)
   (let ((lock-number (number->string (symbol-hash lock))))

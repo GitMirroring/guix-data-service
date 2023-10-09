@@ -314,7 +314,7 @@
             "Jobs"))))
       ,@(map
          (match-lambda
-           (((repository-id label url cgit-url-base) . branches-with-most-recent-commits)
+           (((repository-id label url cgit-url-base poll-interval) . branches-with-most-recent-commits)
             `(div
               (@ (class "row"))
               (div
