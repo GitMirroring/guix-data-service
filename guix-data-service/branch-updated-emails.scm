@@ -85,7 +85,7 @@
                            (channel-for-commit
                             (channel (name 'guix)
                                      (url (second git-repository-details))
-                                     (commit x-git-repo)))
+                                     (commit x-git-newrev)))
                            (channel-instance
                             ;; Obtain a session level lock here, to avoid conflicts with
                             ;; other jobs over the Git repository.
