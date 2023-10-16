@@ -317,11 +317,6 @@ SELECT build_servers.url,
 FROM builds
 INNER JOIN build_servers
   ON build_servers.id = builds.build_server_id
-INNER JOIN derivations_by_output_details_set
-  ON builds.derivation_output_details_set_id =
-     derivations_by_output_details_set.derivation_output_details_set_id
-INNER JOIN derivations
-  ON derivations.id = derivations_by_output_details_set.derivation_id
 WHERE build_server_id = $1 AND
       builds.build_server_build_id = $2
 GROUP BY builds.id, build_servers.url, builds.derivation_file_name")
