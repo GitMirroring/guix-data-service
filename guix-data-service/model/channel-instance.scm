@@ -33,7 +33,8 @@
   (let ((derivation-ids
          (derivation-file-names->derivation-ids
           conn
-          (map cdr derivations-by-system))))
+          (list->vector
+           (map cdr derivations-by-system)))))
 
     (exec-query
      conn
@@ -49,7 +50,7 @@ VALUES "
                              system
                              derivation-id))
             (map car derivations-by-system)
-            derivation-ids)
+            (vector->list derivation-ids))
        ", "))))
   #t)
 

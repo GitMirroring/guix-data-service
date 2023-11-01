@@ -17,6 +17,7 @@
 
 (define-module (guix-data-service model package-derivation)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-43)
   #:use-module (ice-9 vlist)
   #:use-module (ice-9 match)
   #:use-module (squee)
@@ -26,17 +27,26 @@
             count-packages-derivations-in-revision))
 
 (define (insert-package-derivations conn
-                                    package-ids-systems-and-targets
+                                    system
+                                    target
+                                    package-ids
                                     derivation-ids)
+  (define system-id
+    (system->system-id conn system))
+
   (define data-4-tuples
-    (map (match-lambda*
-           (((package-id system target) derivation-id)
-            (list package-id
-                  derivation-id
-                  (system->system-id conn system)
-                  target)))
-         package-ids-systems-and-targets
-         derivation-ids))
+    (vector-fold
+     (lambda (_ result package-id derivation-id)
+       (if derivation-id
+           (cons (list package-id
+                       derivation-id
+                       system-id
+                       target)
+                 result)
+           result))
+     '()
+     package-ids
+     derivation-ids))
 
   (if (null? data-4-tuples)
       '()
