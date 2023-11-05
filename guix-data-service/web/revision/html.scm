@@ -297,7 +297,7 @@
          (tbody
           ,@(map
              (match-lambda
-               ((system target file-name builds)
+               ((system target file-name builds outputs)
                 `(tr
                   (td (samp ,system))
                   (td (samp ,target))

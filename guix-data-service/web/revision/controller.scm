@@ -927,11 +927,38 @@
                 locale)))
             (derivations
              (with-resource-from-pool (connection-pool) conn
-               (select-derivations-by-revision-name-and-version
-                conn
-                commit-hash
-                name
-                version)))
+               (map
+                (lambda (derivation-details)
+                  (append
+                   derivation-details
+                   (list
+                    (map
+                     (match-lambda
+                       ((name path hash-algorithm hash recursive?)
+                        `((name . ,name)
+                          (path . ,path)
+                          (hash_algorithm . ,hash-algorithm)
+                          (hash . ,hash)
+                          (recursive? . ,recursive?)
+                          (nars
+                           . ,(list->vector
+                               (map (match-lambda
+                                      ((hash-algorithm hash size
+                                                       urls signatures)
+                                       `((hash . ((algorithm . ,hash-algorithm)
+                                                  (value . ,hash)))
+                                         (size . ,size))))
+                                    (select-nars-for-output
+                                     conn
+                                     path)))))))
+                     (select-derivation-outputs-by-derivation-file-name
+                      conn
+                      (third derivation-details))))))
+                (select-derivations-by-revision-name-and-version
+                 conn
+                 commit-hash
+                 name
+                 version))))
             (git-repositories
              (with-resource-from-pool (connection-pool) conn
                (git-repositories-containing-commit conn
@@ -959,10 +986,11 @@
                  (home-page . ,home-page))))
           (derivations . ,(list->vector
                            (map (match-lambda
-                                  ((system target file-name status)
+                                  ((system target file-name status outputs)
                                    `((system . ,system)
                                      (target . ,target)
-                                     (derivation . ,file-name))))
+                                     (derivation . ,file-name)
+                                     (outputs . ,(list->vector outputs)))))
                                 derivations))))
         #:extra-headers http-headers-for-unchanging-content))
       (else
