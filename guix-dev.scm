@@ -47,23 +47,22 @@
   (source #f)
   (build-system gnu-build-system)
   (inputs
-   `(("guix" ,guix)
-     ("guile-email" ,guile-email)
-     ("guile-json" ,guile-json-4)
-     ("guile-squee" ,guile-squee)
-     ("guile-fibers" ,guile-fibers-1.1)
-     ("guile-gcrypt" ,guile-gcrypt)
-     ("guile-lzlib" ,guile-lzlib)
-     ("guile-readline" ,guile-readline)
-     ("guile-prometheus" ,guile-prometheus)
-     ("guile" ,guile-3.0-latest)
-     ("sqitch" ,sqitch)))
+   (list guix
+         guile-email
+         guile-json-4
+         guile-squee
+         guile-fibers
+         guile-gcrypt
+         guile-lzlib
+         guile-readline
+         guile-prometheus
+         guile-next
+         sqitch))
   (native-inputs
-   `(("autoconf" ,autoconf)
-     ("automake" ,automake)
-     ("ephemeralpg" ,ephemeralpg)
-     ("pkg-config" ,pkg-config)
-     ("ruby-rerun" ,ruby-rerun)))
+   (list autoconf
+         automake
+         ephemeralpg
+         pkg-config))
   (synopsis "TODO")
   (description "TODO")
   (home-page "TODO")
