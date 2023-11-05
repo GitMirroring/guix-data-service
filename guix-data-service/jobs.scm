@@ -385,7 +385,6 @@ WHERE job_id = $1")
                           priority-max-processes
                           max-processes))
                (let ((pid (process-job job-id)))
-                 (peek "PID" pid)
                  (hashv-set! processes pid
                              (list (current-time) (list job-id))))))))
         jobs)))
