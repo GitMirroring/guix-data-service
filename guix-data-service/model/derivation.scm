@@ -1652,17 +1652,18 @@ LIMIT $1"
     (simple-format
      #t "debug: insert-missing-derivations: inserting sources\n")
     (for-each (lambda (derivation-id derivation)
-                (let* ((sources (derivation-sources derivation))
-                       (sources-ids
-                        (insert-derivation-sources conn
-                                                   derivation-id
-                                                   sources)))
-                  (map (lambda (id source-file)
-                         (insert-derivation-source-file-nar conn
-                                                            id
-                                                            source-file))
-                       sources-ids
-                       sources)))
+                (let ((sources (derivation-sources derivation)))
+                  (unless (null? sources)
+                    (let ((sources-ids
+                           (insert-derivation-sources conn
+                                                      derivation-id
+                                                      sources)))
+                      (map (lambda (id source-file)
+                             (insert-derivation-source-file-nar conn
+                                                                id
+                                                                source-file))
+                           sources-ids
+                           sources)))))
               derivation-ids
               derivations)
 
