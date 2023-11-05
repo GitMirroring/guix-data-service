@@ -19,13 +19,16 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-11)
   #:use-module (srfi srfi-43)
+  #:use-module (srfi srfi-71)
   #:use-module (ice-9 match)
   #:use-module (ice-9 threads)
+  #:use-module (ice-9 custom-ports)
   #:use-module (ice-9 textual-ports)
   #:use-module (ice-9 hash-table)
   #:use-module (rnrs exceptions)
   #:use-module (json)
   #:use-module (squee)
+  #:use-module (fibers)
   #:use-module (guix monads)
   #:use-module (guix store)
   #:use-module (guix channels)
@@ -61,10 +64,7 @@
   #:use-module (guix-data-service model package-metadata)
   #:use-module (guix-data-service model derivation)
   #:use-module (guix-data-service model system-test)
-  #:export (log-for-job
-            count-log-parts
-            combine-log-parts!
-            fetch-unlocked-jobs
+  #:export (fetch-unlocked-jobs
             process-load-new-guix-revision-job
             select-load-new-guix-revision-job-metrics
             select-job-for-commit
@@ -76,259 +76,6 @@
             record-job-event
             enqueue-load-new-guix-revision-job
             most-recent-n-load-new-guix-revision-jobs))
-
-(define (log-part-sequence-name job-id)
-  (simple-format #f "load_new_guix_revision_job_log_parts_id_seq_~A" job-id))
-
-(define* (log-port job-id conn
-                   #:key
-                   delete-existing-log-parts?
-                   real-output-port)
-  (define output-port
-    (or real-output-port
-        (current-output-port)))
-
-  (define buffer "")
-
-  (define (insert job_id s)
-    (exec-query
-     conn
-     (string-append
-      "
-INSERT INTO load_new_guix_revision_job_log_parts (id, job_id, contents)
-VALUES (nextval('" (log-part-sequence-name job_id) "'), $1, $2)")
-     (list job_id s)))
-
-  (define (log-string s)
-    (if (string-contains s "\n")
-        (let ((output (string-append buffer s)))
-          (set! buffer "") ; clear the buffer
-          (catch #t
-            (lambda ()
-              (insert job-id output)
-              (display output output-port))
-            (lambda (key . args)
-              (display
-               (simple-format
-                #f
-                "
-error: ~A: ~A
-error: could not insert log part: '~A'\n\n"
-                key args output)
-               output-port)
-              (catch #t
-                (lambda ()
-                  (insert
-                   job-id
-                   (simple-format
-                    #f
-                    "
-guix-data-service: error: missing log line: ~A
-\n" key)))
-                (lambda ()
-                  #t)))))
-        (set! buffer (string-append buffer s))))
-
-  (exec-query
-   conn
-   (simple-format #f "CREATE SEQUENCE IF NOT EXISTS ~A"
-                  (log-part-sequence-name job-id)))
-  (when delete-existing-log-parts?
-    ;; TODO, this is useful when re-running jobs, but I'm not sure that should
-    ;; be a thing, jobs should probably be only attempted once.
-    (exec-query
-     conn
-     "DELETE FROM load_new_guix_revision_job_log_parts WHERE job_id = $1"
-     (list job-id)))
-
-  (let ((port
-         (make-soft-port
-          (vector (lambda (c)
-                    (set! buffer (string-append buffer (string c))))
-                  log-string
-                  (lambda ()
-                    (force-output output-port))
-                  #f ; fetch one character
-                  (lambda ()
-                    ;; close port
-                    #f)
-                  #f) ; number of characters that can be read
-          "w")))
-    (setvbuf port 'line)
-    port))
-
-(define (setup-port-for-inferior-error-output job-id real-output-port)
-  (define (insert conn job_id s)
-    (exec-query
-     conn
-     (string-append "
-INSERT INTO load_new_guix_revision_job_log_parts (id, job_id, contents)
-VALUES (nextval('" (log-part-sequence-name job_id) "'), $1, $2)")
-     (list job_id s)))
-
-  (match (pipe)
-    ((port-to-read-from . port-to-write-to)
-
-     (setvbuf port-to-read-from 'line)
-     (setvbuf port-to-write-to 'line)
-     (call-with-new-thread
-      (lambda ()
-        (catch 'system-error
-          (lambda ()
-            (set-thread-name "inferior logging"))
-          (const #t))
-
-        (with-postgresql-connection
-         (simple-format #f "~A inferior error logging" job-id)
-         (lambda (logging-conn)
-           (let loop ((line (get-line port-to-read-from)))
-             (let ((line-with-newline
-                    (string-append line "\n")))
-               (catch #t
-                 (lambda ()
-                   (insert logging-conn job-id line-with-newline)
-                   (display line-with-newline real-output-port))
-                 (lambda (key . args)
-                   (display
-                    (simple-format
-                     #f
-                     "
-error: ~A: ~A
-error: could not insert log part: '~A'\n\n"
-                     key args line)
-                    real-output-port)
-                   (catch #t
-                     (lambda ()
-                       (insert
-                        logging-conn
-                        job-id
-                        (simple-format
-                         #f
-                         "
-guix-data-service: error: missing log line: ~A
-\n" key)))
-                     (lambda ()
-                       #t)))))
-             (loop (get-line port-to-read-from)))))))
-
-     port-to-write-to)))
-
-(define real-error-port
-  (make-parameter (current-error-port)))
-
-(define inferior-error-port
-  (make-parameter (current-error-port)))
-
-(define* (log-for-job conn job-id
-                      #:key
-                      character-limit
-                      start-character)
-  (define (sql-html-escape s)
-    (string-append
-     "replace("
-     (string-append
-      "replace("
-      (string-append
-       "replace("
-       s
-       ",'&','&amp;')")
-      ",'<','&lt;')")
-     ",'>','&gt;')"))
-
-  (define (get-characters s)
-    (if start-character
-        (simple-format #f "substr(~A, ~A, ~A)"
-                       s start-character
-                       character-limit)
-        (simple-format #f "right(~A, ~A)" s character-limit)))
-
-  (define log-query
-    (string-append
-     "SELECT "
-     (sql-html-escape (get-characters "contents"))
-     " FROM load_new_guix_revision_job_logs"
-     " WHERE job_id = $1 AND contents IS NOT NULL"))
-
-  (define parts-query
-    (string-append
-     "SELECT "
-     (sql-html-escape
-      (get-characters "STRING_AGG(contents, '' ORDER BY id ASC)"))
-     " FROM load_new_guix_revision_job_log_parts WHERE job_id = $1"))
-
-  (match (exec-query conn log-query (list job-id))
-    (((contents))
-     contents)
-    (()
-     (match (exec-query conn parts-query (list job-id))
-       (((contents))
-        contents)))))
-
-(define (insert-empty-log-entry conn job-id)
-  (exec-query
-   conn
-   "DELETE FROM load_new_guix_revision_job_logs WHERE job_id = $1"
-   (list job-id))
-  (exec-query
-   conn
-   "INSERT INTO load_new_guix_revision_job_logs (job_id, contents) VALUES
-($1, NULL)"
-   (list job-id)))
-
-(define (count-log-parts conn job-id)
-  (match (exec-query
-          conn
-          "
-SELECT COUNT(*)
-FROM load_new_guix_revision_job_log_parts
-WHERE job_id = $1"
-          (list job-id))
-    (((id))
-     (string->number id))))
-
-(define (combine-log-parts! conn job-id)
-  (with-postgresql-transaction
-   conn
-   (lambda (conn)
-     (exec-query
-      conn
-      (string-append
-       "
-UPDATE load_new_guix_revision_job_logs SET contents = (
-  SELECT STRING_AGG(contents, '' ORDER BY id ASC)
-  FROM load_new_guix_revision_job_log_parts
-  WHERE job_id = $1
-  GROUP BY job_id
-)
-WHERE job_id = $1")
-      (list job-id))
-     (exec-query
-      conn
-      "DELETE FROM load_new_guix_revision_job_log_parts WHERE job_id = $1"
-      (list job-id)))))
-
-(define (drop-log-parts-sequence conn job-id)
-  (with-postgresql-transaction
-   conn
-   (lambda (conn)
-     (exec-query conn
-                 "SET LOCAL lock_timeout = '10s'")
-     (with-exception-handler
-         (lambda (exn)
-           (simple-format (current-error-port)
-                          "error when dropping sequence: ~A"
-                          exn))
-       (lambda ()
-         (exec-query conn
-                     (string-append
-                      "DROP SEQUENCE IF EXISTS "
-                      (log-part-sequence-name job-id))))
-       #:unwind? #t))))
-
-(define (vacuum-log-parts-table conn)
-  (exec-query
-   conn
-   "VACUUM load_new_guix_revision_job_log_parts"))
 
 (define inferior-package-id
   (@@ (guix inferior) inferior-package-id))
@@ -845,9 +592,12 @@ WHERE job_id = $1")
                 (a-name (inferior-package-name a))
                 (b-name (inferior-package-name b))
                 (a-version (inferior-package-version a))
-                (b-version (inferior-package-version b)))
+                (b-version (inferior-package-version b))
+                (a-replacement (inferior-package-replacement a))
+                (b-replacement (inferior-package-replacement b)))
            (if (and (string=? a-name b-name)
-                    (string=? a-version b-version))
+                    (string=? a-version b-version)
+                    (eq? a-replacement b-replacement))
                (begin
                  (simple-format (current-error-port)
                                 "warning: ignoring duplicate package: ~A (~A)\n"
@@ -926,7 +676,17 @@ WHERE job_id = $1")
 
     (list->vector deduplicated-packages)))
 
-(define* (all-inferior-packages-data inf packages #:key (process-replacements? #t))
+(define* (all-inferior-packages-data inf packages)
+  (define inferior-package-id->packages-index-hash-table
+    (let ((hash-table (make-hash-table)))
+      (vector-for-each
+       (lambda (i pkg)
+         (hash-set! hash-table
+                    (inferior-package-id pkg)
+                    i))
+       packages)
+      hash-table))
+
   (let* ((package-license-data
           (with-time-logging "fetching inferior package license metadata"
             (inferior-packages->license-data inf)))
@@ -944,27 +704,21 @@ WHERE job_id = $1")
                        (cdr translated-package-descriptions-and-synopsis))))
              packages)))
          (package-replacement-data
-          (if process-replacements?
-              (vector-map
-               (lambda (_ package)
-                 (let ((replacement (inferior-package-replacement package)))
-                   (if replacement
-                       ;; I'm not sure if replacements can themselves be
-                       ;; replaced, but I do know for sure that there are
-                       ;; infinite chains of replacements (python(2)-urllib3
-                       ;; in 7c4c781aa40c42d4cd10b8d9482199f3db345e1b for
-                       ;; example).
-                       ;;
-                       ;; This code currently just capures the first level
-                       ;; of replacements
-                       (first
-                        (all-inferior-packages-data
-                         inf
-                         (vector replacement)
-                         #:process-replacements? #f))
-                       #f)))
-               packages)
-              #f)))
+          (vector-map
+           (lambda (_ pkg)
+             (let ((replacement (inferior-package-replacement pkg)))
+               (if replacement
+                   ;; I'm not sure if replacements can themselves be
+                   ;; replaced, but I do know for sure that there are
+                   ;; infinite chains of replacements (python(2)-urllib3
+                   ;; in 7c4c781aa40c42d4cd10b8d9482199f3db345e1b for
+                   ;; example).
+                   ;;
+                   ;; So this might be #f in these cases
+                   (hash-ref inferior-package-id->packages-index-hash-table
+                             (inferior-package-id pkg))
+                   #f)))
+           packages)))
 
     `((names        . ,(vector-map (lambda (_ pkg) (inferior-package-name pkg))
                                    packages))
@@ -972,53 +726,57 @@ WHERE job_id = $1")
                                    packages))
       (license-data . ,package-license-data)
       (metadata     . ,package-metadata)
-      (replacemnets . ,package-replacement-data))))
+      (replacements . ,package-replacement-data))))
 
 (define (insert-packages conn inferior-packages-data)
-  (let*-values
-      (((package-license-set-ids)
-        (inferior-packages->license-set-ids
-         conn
-         (inferior-packages->license-id-lists
-          conn
-          ;; TODO Don't needlessly convert
-          (vector->list
-           (assq-ref inferior-packages-data 'license-data)))))
-       ((all-package-metadata-ids new-package-metadata-ids)
-        (with-time-logging "inserting package metadata entries"
-          (inferior-packages->package-metadata-ids
+  (let* ((names (assq-ref inferior-packages-data 'names))
+         (versions (assq-ref inferior-packages-data 'versions))
+         (package-license-set-ids
+          (inferior-packages->license-set-ids
            conn
-           ;; TODO Don't needlessly convert
-           (vector->list
-            (assq-ref inferior-packages-data 'metadata))
-           package-license-set-ids)))
-       ((replacement-ids)
-        (or (and=> (assq-ref inferior-packages-data 'replacements)
-                   (lambda (all-replacement-data)
-                     (with-time-logging "inserting package replacements"
-                       (vector-map
-                        (lambda (_ replacement-data)
-                          (if replacement-data
-                              (first
-                               (insert-packages conn (list replacement-data)))
-                              (cons "integer" NULL)))
-                        all-replacement-data))))
-            (make-vector (length package-license-set-ids)
-                         (cons "integer" NULL)))))
+           (inferior-packages->license-id-lists
+            conn
+            ;; TODO Don't needlessly convert
+            (vector->list
+             (assq-ref inferior-packages-data 'license-data)))))
+         (all-package-metadata-ids
+          new-package-metadata-ids
+          (with-time-logging "inserting package metadata entries"
+            (inferior-packages->package-metadata-ids
+             conn
+             ;; TODO Don't needlessly convert
+             (vector->list
+              (assq-ref inferior-packages-data 'metadata))
+             package-license-set-ids)))
+         (replacement-package-ids
+          (vector-map
+           (lambda (_ package-index-or-false)
+             (if package-index-or-false
+                 (first
+                  (inferior-packages->package-ids
+                   conn
+                   (list (list (vector-ref names package-index-or-false)
+                               (vector-ref versions package-index-or-false)
+                               (list-ref all-package-metadata-ids
+                                         package-index-or-false)
+                               (cons "integer" NULL)))))
+                 (cons "integer" NULL)))
+           (assq-ref inferior-packages-data 'replacements))))
 
     (unless (null? new-package-metadata-ids)
-      (with-time-logging "fetching package metadata tsvector entries"
+      (with-time-logging "inserting package metadata tsvector entries"
         (insert-package-metadata-tsvector-entries
          conn new-package-metadata-ids)))
 
-    (with-time-logging "getting package-ids"
-      (inferior-packages->package-ids
-       conn
-       ;; TODO Do this more efficiently
-       (zip (vector->list (assq-ref inferior-packages-data 'names))
-            (vector->list (assq-ref inferior-packages-data 'versions))
-            all-package-metadata-ids
-            (vector->list replacement-ids))))))
+    (with-time-logging "getting package-ids (without replacements)"
+      (list->vector
+       (inferior-packages->package-ids
+        conn
+        ;; TODO Do this more efficiently
+        (zip (vector->list names)
+             (vector->list versions)
+             all-package-metadata-ids
+             (vector->list replacement-package-ids)))))))
 
 (define (insert-lint-warnings conn
                               package-ids
@@ -1082,11 +840,11 @@ WHERE job_id = $1")
               conn
               derivations-vector)))
 
-          (insert-package-derivations conn
-                                 (car system-and-target)
-                                 (or (cdr system-and-target) "")
-                                 package-ids
-                                 derivation-ids)))
+       (insert-package-derivations conn
+                                   (car system-and-target)
+                                   (or (cdr system-and-target) "")
+                                   package-ids
+                                   derivation-ids)))
    inferior-packages-system-and-target-to-derivations-alist))
 
 (define guix-store-path
@@ -1213,8 +971,7 @@ WHERE job_id = $1")
                        "SSL_CERT_DIR=" (nss-certs-store-path store))))
                (begin
                  (simple-format #t "debug: using open-inferior\n")
-                 (open-inferior (guix-store-path store)
-                                #:error-port (inferior-error-port))))))
+                 (open-inferior (guix-store-path store))))))
 
       (define (start-inferior-and-return-derivation-file-names)
         ;; /etc is only missing if open-inferior/container has been used
@@ -1344,8 +1101,7 @@ WHERE job_id = $1")
                                           '("/gnu/store"))
                  (begin
                    (simple-format #t "debug: using open-inferior\n")
-                   (open-inferior store-path
-                                  #:error-port (inferior-error-port))))))
+                   (open-inferior store-path)))))
     (inferior-eval '(use-modules (srfi srfi-1)
                                  (srfi srfi-34)
                                  (guix grafts)
@@ -1400,8 +1156,7 @@ WHERE job_id = $1")
                     (begin
                       (setenv "GUIX_LOCPATH" guix-locpath)
                       (simple-format #t "debug: using open-inferior\n")
-                      (open-inferior store-path
-                                     #:error-port (inferior-error-port)))))))
+                      (open-inferior store-path))))))
     (setenv "GUIX_LOCPATH" guix-locpath) ; restore GUIX_LOCPATH
 
     (when (eq? inf #f)
@@ -2040,44 +1795,6 @@ SKIP LOCKED")
 
 (prevent-inlining-for-tests with-store-connection)
 
-(define (setup-logging id thunk)
-  (let* ((previous-output-port (current-output-port))
-         (previous-error-port (current-error-port))
-         (result
-          (with-postgresql-connection
-           (simple-format #f "load-new-guix-revision ~A logging" id)
-           (lambda (logging-conn)
-             (insert-empty-log-entry logging-conn id)
-             (let ((logging-port
-                    (log-port id logging-conn
-                              #:delete-existing-log-parts? #t)))
-               (set-current-output-port logging-port)
-               (set-current-error-port logging-port)
-               (let ((result
-                      (parameterize ((current-build-output-port logging-port)
-                                     (real-error-port previous-error-port)
-                                     (inferior-error-port
-                                      (setup-port-for-inferior-error-output
-                                       id previous-error-port)))
-                        (thunk))))
-                 (set-current-output-port previous-output-port)
-                 (set-current-error-port previous-error-port)
-
-                 ;; This can happen with GC, so do it explicitly
-                 (close-port logging-port)
-
-                 (combine-log-parts! logging-conn id)
-
-                 result))))))
-    result))
-
-(define (cleanup-logging id conn)
-  (drop-log-parts-sequence conn id)
-  (with-time-logging "vacuuming log parts"
-    (vacuum-log-parts-table conn)))
-
-(prevent-inlining-for-tests setup-logging)
-
 (define* (process-load-new-guix-revision-job id #:key skip-system-tests?)
   (with-postgresql-connection
    (simple-format #f "load-new-guix-revision ~A" id)
@@ -2104,37 +1821,29 @@ SKIP LOCKED")
 
         (if (eq?
              (with-time-logging (string-append "processing revision " commit)
-               (setup-logging
-                id
-                (lambda ()
-                  (with-exception-handler
-                      (const #f)
-                    (lambda ()
-                      (with-throw-handler #t
-                        (lambda ()
-                          (with-store-connection
-                           (lambda (store)
-                             (load-new-guix-revision conn
-                                                     store
-                                                     git-repository-id
-                                                     commit
-                                                     #:skip-system-tests?
-                                                     skip-system-tests?))))
-                        (lambda (key . args)
-                          (simple-format (current-error-port)
-                                         "error: load-new-guix-revision: ~A ~A\n"
-                                         key args)
-                          (backtrace))))
-                    #:unwind? #t))))
+               (with-exception-handler
+                   (const #f)
+                 (lambda ()
+                   (with-throw-handler #t
+                     (lambda ()
+                       (with-store-connection
+                        (lambda (store)
+                          (load-new-guix-revision conn
+                                                  store
+                                                  git-repository-id
+                                                  commit
+                                                  #:skip-system-tests? #t))))
+                     (lambda (key . args)
+                       (simple-format (current-error-port)
+                                      "error: load-new-guix-revision: ~A ~A\n"
+                                      key args)
+                       (backtrace))))
+                 #:unwind? #t))
              #t)
             (begin
               (record-job-succeeded conn id)
               (record-job-event conn id "success")
               (exec-query conn "COMMIT")
-
-              (with-time-logging
-                  "cleanup logging"
-                (cleanup-logging id conn))
 
               (with-time-logging
                   "vacuuming package derivations by guix revision range table"
@@ -2169,10 +1878,6 @@ SKIP LOCKED")
             (begin
               (exec-query conn "ROLLBACK")
               (record-job-event conn id "failure")
-
-              (with-time-logging
-                  "cleanup logging"
-                (cleanup-logging id conn))
 
               #f)))
        (()

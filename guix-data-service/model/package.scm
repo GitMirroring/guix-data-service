@@ -264,12 +264,11 @@ INSERT INTO packages (name, version, package_metadata_id) VALUES "
 RETURNING id"))
 
 (define (inferior-packages->package-ids conn package-entries)
-  (list->vector
-   (insert-missing-data-and-return-all-ids
-    conn
-    "packages"
-    '(name version package_metadata_id replacement_package_id)
-    package-entries)))
+  (insert-missing-data-and-return-all-ids
+   conn
+   "packages"
+   '(name version package_metadata_id replacement_package_id)
+   package-entries))
 
 (define (select-package-versions-for-revision conn
                                               commit
