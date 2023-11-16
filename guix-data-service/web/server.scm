@@ -26,7 +26,10 @@
   #:use-module (system repl error-handling)
   #:use-module (ice-9 atomic)
   #:use-module (fibers)
+  #:use-module (fibers scheduler)
   #:use-module (fibers conditions)
+  #:use-module ((guix build syscalls)
+                #:select (set-thread-name))
   #:use-module (prometheus)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
@@ -75,6 +78,22 @@
      (lambda ()
        (run-fibers
         (lambda ()
+          (let* ((current (current-scheduler))
+                 (schedulers
+                  (cons current (scheduler-remote-peers current))))
+            (for-each
+             (lambda (i sched)
+               (spawn-fiber
+                (lambda ()
+                  (catch 'system-error
+                    (lambda ()
+                      (set-thread-name
+                       (string-append "fibers " (number->string i))))
+                    (const #t)))
+                sched))
+             (iota (length schedulers))
+             schedulers))
+
           (parameterize
               ((connection-pool
                 (make-resource-pool
