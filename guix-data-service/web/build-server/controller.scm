@@ -21,9 +21,11 @@
   #:use-module (rnrs bytevectors)
   #:use-module (json)
   #:use-module (fibers)
+  #:use-module (prometheus)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service substitutes)
+  #:use-module (guix-data-service web server)
   #:use-module (guix-data-service web render)
   #:use-module (guix-data-service web query-parameters)
   #:use-module (guix-data-service web controller)
@@ -255,56 +257,60 @@
       (render-json
        '((error . "no token provided"))
        #:code 400)
-      (let ((provided-token (assq-ref parsed-query-parameters 'token))
-            (permitted-tokens
-             (with-resource-from-pool (reserved-connection-pool) conn
-               (compute-tokens-for-build-server conn
-                                                secret-key-base
-                                                build-server-id))))
-        (if (member provided-token
-                    (map cdr permitted-tokens)
-                    string=?)
-            (catch
-              'json-invalid
-              (lambda ()
-                (let ((body-string (utf8->string body)))
-                  (let* ((body-json (json-string->scm body-string))
-                         (items (and=> (assoc-ref body-json "items")
-                                       vector->list)))
-                    (cond
-                     ((eq? items #f)
-                      (render-json
-                       '((error . "missing items key"))
-                       #:code 400))
-                     ((null? items)
-                      (render-json
-                       '((error . "no items to process"))
-                       #:code 400))
-                     (else
-                      (catch
-                        #t
-                        (lambda ()
-                          (process-items items)
-                          (no-content))
-                        (lambda (key . args)
-                          (simple-format (current-error-port)
-                                         "error processing events: ~A: ~A\n"
-                                         key
-                                         args)
-                          (for-each (lambda (item)
-                                      (simple-format (current-error-port)
-                                                     "  ~A\n" item))
-                                    items)
-                          (render-json
-                           '((error . "could not process events"))
-                           #:code 500))))))))
-              (lambda (key . args)
-                (render-json
-                 '((error . "could not parse body as JSON"))
-                 #:code 400)))
-            (render-json
-             '((error . "error"))
-             #:code 403)))))
+      (call-with-duration-metric
+       (%guix-data-service-metrics-registry)
+       "build_server_handle_events_submission_duration_seconds"
+       (lambda ()
+         (let ((provided-token (assq-ref parsed-query-parameters 'token))
+               (permitted-tokens
+                (with-resource-from-pool (reserved-connection-pool) conn
+                  (compute-tokens-for-build-server conn
+                                                   secret-key-base
+                                                   build-server-id))))
+           (if (member provided-token
+                       (map cdr permitted-tokens)
+                       string=?)
+               (catch
+                 'json-invalid
+                 (lambda ()
+                   (let ((body-string (utf8->string body)))
+                     (let* ((body-json (json-string->scm body-string))
+                            (items (and=> (assoc-ref body-json "items")
+                                          vector->list)))
+                       (cond
+                        ((eq? items #f)
+                         (render-json
+                          '((error . "missing items key"))
+                          #:code 400))
+                        ((null? items)
+                         (render-json
+                          '((error . "no items to process"))
+                          #:code 400))
+                        (else
+                         (catch
+                           #t
+                           (lambda ()
+                             (process-items items)
+                             (no-content))
+                           (lambda (key . args)
+                             (simple-format (current-error-port)
+                                            "error processing events: ~A: ~A\n"
+                                            key
+                                            args)
+                             (for-each (lambda (item)
+                                         (simple-format (current-error-port)
+                                                        "  ~A\n" item))
+                                       items)
+                             (render-json
+                              '((error . "could not process events"))
+                              #:code 500))))))))
+                 (lambda (key . args)
+                   (render-json
+                    '((error . "could not parse body as JSON"))
+                    #:code 400)))
+               (render-json
+                '((error . "error"))
+                #:code 403)))))))
 
 (define (handle-signing-key-request id)
   (render-html
