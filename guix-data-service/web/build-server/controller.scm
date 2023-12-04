@@ -326,7 +326,7 @@
   (match method-and-path-components
     (('GET "build-servers")
      (let ((build-servers
-            (with-resource-from-pool (connection-pool) conn
+            (call-with-resource-from-pool (connection-pool)
               select-build-servers)))
        (render-build-servers mime-types
                              build-servers)))

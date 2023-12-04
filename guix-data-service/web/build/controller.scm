@@ -42,8 +42,8 @@
 (define parse-build-server
   (lambda (v)
     (letpar& ((build-servers
-               (with-resource-from-pool (connection-pool) conn
-                select-build-servers)))
+               (call-with-resource-from-pool (connection-pool)
+                 select-build-servers)))
       (or (any (match-lambda
                  ((id url lookup-all-derivations? lookup-builds?)
                   (if (eq? (string->number v)
