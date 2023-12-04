@@ -73,11 +73,12 @@
 (let ((opts (parse-options (cdr (program-arguments)))))
   (match (assq-ref opts 'arguments)
     ((job)
-     (run-fibers
-      (lambda ()
-        (process-load-new-guix-revision-job
-         job
-         #:skip-system-tests? (assq-ref opts 'skip-system-tests)))
-      #:hz 0
-      #:parallelism (assq-ref opts 'parallelism)
-      #:drain? #t))))
+     (with-fluids ((%file-port-name-canonicalization 'none))
+       (run-fibers
+        (lambda ()
+          (process-load-new-guix-revision-job
+           job
+           #:skip-system-tests? (assq-ref opts 'skip-system-tests)))
+        #:hz 0
+        #:parallelism (assq-ref opts 'parallelism)
+        #:drain? #t)))))
