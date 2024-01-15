@@ -137,7 +137,7 @@
                       (assoc-ref stats 'heap-free-size))
                    (expt 2. 20)))
                (round
-                (/ (assoc-ref (gc-stats) 'heap-size)
+                (/ (assoc-ref stats 'heap-size)
                    (expt 2. 20)))))
 
             (list (system-test-name system-test)
@@ -491,6 +491,18 @@
               (or target "no target")
               args)
              #f)))
+
+       (let ((stats (gc-stats)))
+         (simple-format
+          (current-error-port)
+          "inferior heap: ~a MiB used (~a MiB heap)~%"
+          (round
+           (/ (- (assoc-ref stats 'heap-size)
+                 (assoc-ref stats 'heap-free-size))
+              (expt 2. 20)))
+          (round
+           (/ (assoc-ref stats 'heap-size)
+              (expt 2. 20)))))
 
        (vector-map
         (lambda (_ package)
