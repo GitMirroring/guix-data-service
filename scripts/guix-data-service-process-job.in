@@ -78,7 +78,8 @@
         (lambda ()
           (process-load-new-guix-revision-job
            job
-           #:skip-system-tests? (assq-ref opts 'skip-system-tests)))
+           #:skip-system-tests? (assq-ref opts 'skip-system-tests)
+           #:parallelism (assq-ref opts 'parallelism)))
         #:hz 0
-        #:parallelism (assq-ref opts 'parallelism)
+        #:parallelism 1
         #:drain? #t)))))

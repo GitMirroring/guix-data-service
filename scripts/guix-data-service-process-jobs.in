@@ -44,11 +44,17 @@
                               result)))
         (option '("skip-system-tests") #f #f
                 (lambda (opt name _ result)
-                  (alist-cons 'skip-system-tests #t result)))))
+                  (alist-cons 'skip-system-tests #t result)))
+        (option '("per-job-parallelism") #t #f
+                (lambda (opt name arg result)
+                  (alist-cons 'per-job-parallelism
+                              (string->number arg)
+                              result)))))
 
 (define %default-options
   ;; Alist of default option values
-  `((max-processes . ,default-max-processes)))
+  `((max-processes . ,default-max-processes)
+    (per-job-parallelism . 1)))
 
 (define (parse-options args)
   (args-fold
@@ -77,4 +83,6 @@
                    (or (assq-ref opts 'latest-branch-revision-max-processes)
                        (* 2 (assq-ref opts 'max-processes)))
                    #:skip-system-tests?
-                   (assq-ref opts 'skip-system-tests)))))
+                   (assq-ref opts 'skip-system-tests)
+                   #:per-job-parallelism
+                   (assq-ref opts 'per-job-parallelism)))))

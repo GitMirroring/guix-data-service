@@ -125,7 +125,8 @@ guix-data-service: error: missing log line: ~A
 
 (define* (process-jobs conn #:key max-processes
                        latest-branch-revision-max-processes
-                       skip-system-tests?)
+                       skip-system-tests?
+                       per-job-parallelism)
   (define (fetch-new-jobs)
     (fetch-unlocked-jobs conn))
 
@@ -133,11 +134,14 @@ guix-data-service: error: missing log line: ~A
     (let ((log-port (start-thread-for-process-output job-id)))
       (spawn
        "guix-data-service-process-job"
-       (cons* "guix-data-service-process-job"
-              job-id
-              (if skip-system-tests?
-                  '("--skip-system-tests")
-                  '()))
+       `("guix-data-service-process-job"
+         ,job-id
+         ,@(if skip-system-tests?
+               '("--skip-system-tests")
+               '())
+         ,@(if per-job-parallelism
+               (list (simple-format #f "--parallelism=~A" per-job-parallelism))
+               '()))
        #:output log-port
        #:error log-port)))
 
