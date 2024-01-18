@@ -387,7 +387,11 @@ available.  Return the resource once PROC has returned."
       (lambda ()
         (call-with-values
             (lambda ()
-             (proc resource))
+              (with-throw-handler #t
+                (lambda ()
+                  (proc resource))
+                (lambda _
+                  (backtrace))))
           (lambda vals
             (put-message pool `(return ,resource))
             (apply values vals))))
@@ -433,7 +437,12 @@ available.  Return the resource once PROC has returned."
            (lambda (exn)
              (put-message reply (cons 'exception exn)))
          (lambda ()
-           (call-with-values thunk
+           (call-with-values
+               (lambda ()
+                 (with-throw-handler #t
+                   thunk
+                   (lambda _
+                     (backtrace))))
              (lambda vals
                (put-message reply vals))))
          #:unwind? #t))
