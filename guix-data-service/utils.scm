@@ -417,7 +417,7 @@ available.  Return the resource once PROC has returned."
 
   #t)
 
-(define (delete-duplicates/sort! unsorted-lst less)
+(define* (delete-duplicates/sort! unsorted-lst less #:optional (equal? equal?))
   (if (null? unsorted-lst)
       unsorted-lst
       (let ((sorted-lst (sort! unsorted-lst less)))
@@ -428,7 +428,7 @@ available.  Return the resource once PROC has returned."
           (if (null? lst)
               result
               (let ((current-element (car lst)))
-                (if (eq? current-element last-element)
+                (if (equal? current-element last-element)
                     (loop (cdr lst)
                           last-element
                           result)

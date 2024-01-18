@@ -1840,7 +1840,8 @@ WHERE derivation_inputs.derivation_id IN ("
                   (length ids-chunk))
                (exec-query conn query)))))
         (chunk! ids 500))
-       <))
+       <
+       =))
 
     (define (derivation-ids->missing-sources ids)
       (define query

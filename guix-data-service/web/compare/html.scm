@@ -865,7 +865,7 @@ enough builds to determine a change")))
                 ((names . new-drvs-count)
                  (let ((distinct-packages
                         (length
-                         (delete-duplicates/sort! names string<?))))
+                         (delete-duplicates/sort! names string<? string=?))))
                    `((p
                       ,(simple-format #f "Showing ~A new derivations across ~A packages"
                                       new-drvs-count
