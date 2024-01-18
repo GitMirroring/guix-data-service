@@ -38,7 +38,8 @@
       (mock
        ((guix-data-service jobs load-new-guix-revision)
         channel->source-and-derivations-by-system
-        (lambda (conn store channel fetch-with-authentication?)
+        (lambda* (conn store channel fetch-with-authentication?
+                       #:key parallelism)
           (cons
            "/gnu/store/guix"
            '(("x86_64-linux"
@@ -57,7 +58,8 @@
           extract-information-from
           (lambda* (conn store guix-revision-id commit
                          guix-source store-path
-                         #:key skip-system-tests?)
+                         #:key skip-system-tests?
+                         parallelism)
             #t))
 
          (mock

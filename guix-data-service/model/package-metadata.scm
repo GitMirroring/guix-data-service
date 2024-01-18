@@ -410,9 +410,11 @@ WHERE packages.id IN (
     (with-time-logging "preparing location ids"
       (map (match-lambda
              ((_ location rest ...)
-              (location->location-id
-               conn
-               location)))
+              (if location
+                  (location->location-id
+                   conn
+                   location)
+                  NULL)))
            package-metadata))
     license-set-ids
     (with-time-logging "preparing package description set ids"
