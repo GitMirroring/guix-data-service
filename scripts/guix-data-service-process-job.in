@@ -81,5 +81,4 @@
            #:skip-system-tests? (assq-ref opts 'skip-system-tests)
            #:parallelism (assq-ref opts 'parallelism)))
         #:hz 0
-        #:parallelism 1
-        #:drain? #t)))))
+        #:parallelism 1)))))
