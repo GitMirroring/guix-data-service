@@ -716,7 +716,8 @@
 
 (define (ensure-gds-inferior-packages-defined! inf)
   (unless (inferior-eval '(defined? 'gds-inferior-packages) inf)
-    (inferior-packages-plus-replacements inf)))
+    (with-time-logging "ensuring gds-inferior-packages is defined in inferior"
+      (inferior-packages-plus-replacements inf))))
 
 (define* (all-inferior-packages-data inf packages pkg-to-replacement-hash-table)
   (define inferior-package-id->packages-index-hash-table
