@@ -1047,6 +1047,10 @@
              (add-temp-root store drv)
              drv)
 
+           (simple-format
+            (current-error-port)
+            "computed the manifest for ~A\n" system)
+
            `((manifest-entry-item
               . ,(and manifest
                       (add-tmp-root-and-return-drv
