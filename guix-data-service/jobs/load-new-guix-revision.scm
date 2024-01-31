@@ -655,7 +655,17 @@
                (inferior-packages inf)))))
          (replacements
           (with-time-logging "getting inferior package replacements"
-            (map inferior-package-replacement packages)))
+            (map
+             (lambda (inf-pkg has-replacement?)
+               (and has-replacement?
+                    (inferior-package-replacement inf-pkg)))
+             packages
+             (inferior-eval
+              `(map (lambda (id)
+                      (->bool (package-replacement
+                               (hash-ref %package-table id))))
+                    (list ,@(map inferior-package-id packages)))
+              inf))))
          (pkg-to-replacement-hash-table
           (let ((ht (make-hash-table)))
             (for-each
