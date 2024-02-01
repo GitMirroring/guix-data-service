@@ -992,7 +992,7 @@
 
          (with-exception-handler
              (lambda (exn)
-               (put-message channel `(exception ,exn)))
+               (put-message channel `(exception . ,exn)))
            (lambda ()
              (with-throw-handler #t
                (lambda ()
@@ -1006,8 +1006,8 @@
     (match (get-message channel)
       (('values . results)
        (apply values results))
-      (('exception . args)
-       (apply throw args)))))
+      (('exception . exn)
+       (raise-exception exn)))))
 
 (define (inferior-eval-with-store/non-blocking inferior store proc)
   (call-with-temporary-thread
