@@ -190,7 +190,12 @@
             (waiters . ,(make-gauge-metric
                          registry
                          "resource_pool_waiters_total"
-                         #:labels '(pool_name)))))
+                         #:labels '(pool_name)))
+            (checkout-failure-count
+             . ,(make-gauge-metric
+                 registry
+                 "resource_pool_checkout_failures_total"
+                 #:labels '(pool_name)))))
 
          (gc-metrics-updater
           (get-gc-metrics-updater registry))
