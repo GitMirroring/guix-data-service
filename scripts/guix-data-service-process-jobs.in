@@ -77,12 +77,26 @@
    "process-jobs"
    (lambda (conn)
      (simple-format #t "Ready to process jobs...\n")
-     (process-jobs conn
-                   #:max-processes (assq-ref opts 'max-processes)
-                   #:latest-branch-revision-max-processes
-                   (or (assq-ref opts 'latest-branch-revision-max-processes)
-                       (* 2 (assq-ref opts 'max-processes)))
-                   #:skip-system-tests?
-                   (assq-ref opts 'skip-system-tests)
-                   #:per-job-parallelism
-                   (assq-ref opts 'per-job-parallelism)))))
+     (with-exception-handler
+         (lambda (exn)
+           (simple-format
+            (current-error-port)
+            "exception: ~A\n"
+            exn)
+           (exit 1))
+       (lambda ()
+         (with-throw-handler #t
+             (lambda ()
+               (process-jobs
+                conn
+                #:max-processes (assq-ref opts 'max-processes)
+                #:latest-branch-revision-max-processes
+                (or (assq-ref opts 'latest-branch-revision-max-processes)
+                    (* 2 (assq-ref opts 'max-processes)))
+                #:skip-system-tests?
+                (assq-ref opts 'skip-system-tests)
+                #:per-job-parallelism
+                (assq-ref opts 'per-job-parallelism)))
+           (lambda _
+             (backtrace))))
+       #:unwind? #t))))
