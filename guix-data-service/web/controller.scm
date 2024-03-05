@@ -201,7 +201,10 @@
           (get-gc-metrics-updater registry))
 
          (port-metrics-updater
-          (get-port-metrics-updater registry)))
+          (get-port-metrics-updater registry))
+
+         (guix-metrics-updater
+          (get-guix-metrics-updater registry)))
 
     (define guile-time-metrics-updater
       (let ((internal-real-time
@@ -437,6 +440,7 @@
 
         (gc-metrics-updater)
         (port-metrics-updater)
+        (guix-metrics-updater)
         (guile-time-metrics-updater)
 
         (list (build-response
