@@ -38,6 +38,8 @@
 
             check-test-database!
 
+            lock-advisory-session-lock
+            unlock-advisory-session-lock
             with-advisory-session-lock
             with-advisory-session-lock/log-time
             obtain-advisory-transaction-lock
@@ -281,6 +283,23 @@
     (((name))
      (unless (string=? name "guix_data_service_test")
        (error "tests being run against non test database")))))
+
+(define (lock-advisory-session-lock conn lock)
+  (let ((lock-number (symbol-hash lock)))
+    (exec-query conn
+                "SELECT pg_advisory_lock($1)"
+                (list (number->string lock-number)))
+    lock-number))
+
+(define (unlock-advisory-session-lock conn lock)
+  (let ((lock-number
+         (if (number? lock)
+             lock
+             (symbol-hash lock))))
+    (exec-query conn
+                "SELECT pg_advisory_lock($1)"
+                (list (number->string lock-number))))
+  #t)
 
 (define (with-advisory-session-lock conn lock f)
   (let ((lock-number (number->string (symbol-hash lock))))
