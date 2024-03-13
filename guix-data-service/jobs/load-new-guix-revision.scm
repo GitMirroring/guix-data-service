@@ -1160,6 +1160,7 @@
              (let* ((inferior-store (open-connection))
                     (inferior (start-inferior inferior-store)))
                (ensure-non-blocking-store-connection inferior-store)
+               (set-build-options inferior-store #:fallback? #t)
                (make-inferior-non-blocking! inferior)
                (call-with-blocked-asyncs
                 (lambda ()
