@@ -200,8 +200,8 @@
          (gc-metrics-updater
           (get-gc-metrics-updater registry))
 
-         (port-metrics-updater
-          (get-port-metrics-updater registry))
+         (process-metrics-updater
+          (get-process-metrics-updater registry))
 
          (guix-metrics-updater
           (get-guix-metrics-updater registry)))
@@ -439,7 +439,7 @@
                   (or load-new-guix-revision-job-metrics '()))
 
         (gc-metrics-updater)
-        (port-metrics-updater)
+        (process-metrics-updater)
         (guix-metrics-updater)
         (guile-time-metrics-updater)
 
