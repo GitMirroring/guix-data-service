@@ -197,13 +197,6 @@
           (lambda (port)
             (simple-format port "~A\n" (getpid)))))
 
-      (call-with-new-thread
-       (lambda ()
-         (with-postgresql-connection-per-thread
-          "backfill"
-          (lambda ()
-            (backfill-guix-revision-package-derivation-distribution-counts)))))
-
       (start-substitute-query-threads)
 
       (call-with-new-thread

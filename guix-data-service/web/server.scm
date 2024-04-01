@@ -35,6 +35,7 @@
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service web controller)
   #:use-module (guix-data-service web util)
+  #:use-module (guix-data-service model guix-revision-package-derivation)
   #:export (%guix-data-service-metrics-registry
 
             start-guix-data-service-web-server))
@@ -119,6 +120,12 @@
                  (floor (/ postgresql-connections 2))))
 
                (resource-pool-default-timeout 5))
+
+            (spawn-fiber
+             (lambda ()
+               (with-resource-from-pool (connection-pool) conn
+                 (backfill-guix-revision-package-derivation-distribution-counts
+                  conn))))
 
             (let ((render-metrics
                    (make-render-metrics registry)))
