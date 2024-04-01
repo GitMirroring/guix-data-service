@@ -109,7 +109,11 @@
                    (open-postgresql-connection
                     "web"
                     postgresql-statement-timeout))
-                 (floor (/ postgresql-connections 2))))
+                 (floor (/ postgresql-connections 2))
+                 #:idle-seconds 30
+                 #:destructor
+                 (lambda (conn)
+                   (close-postgresql-connection conn "web"))))
 
                (reserved-connection-pool
                 (make-resource-pool
@@ -117,7 +121,11 @@
                    (open-postgresql-connection
                     "web-reserved"
                     postgresql-statement-timeout))
-                 (floor (/ postgresql-connections 2))))
+                 (floor (/ postgresql-connections 2))
+                 #:idle-seconds 600
+                 #:destructor
+                 (lambda (conn)
+                   (close-postgresql-connection conn "web-reserved"))))
 
                (resource-pool-default-timeout 5))
 
