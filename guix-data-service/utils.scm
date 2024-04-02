@@ -769,6 +769,7 @@ available.  Return the resource once PROC has returned."
   (spawn-fiber
    (lambda ()
      (while #t
+       (sleep 20)
        (with-exception-handler
            (lambda (exn)
              (simple-format (current-error-port)
@@ -782,8 +783,7 @@ available.  Return the resource once PROC has returned."
                 (connect sock AF_INET INADDR_LOOPBACK port)
                 (close-port sock)))
             #:timeout 20))
-         #:unwind? #t)
-       (sleep 20)))))
+         #:unwind? #t)))))
 
 ;; Copied from (fibers web server)
 (define (call-with-sigint thunk cvar)
