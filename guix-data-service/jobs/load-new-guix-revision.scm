@@ -1305,7 +1305,7 @@
     (let* ((derivation
             (or
              (and=>
-              (inferior-eval-with-store
+              (inferior-eval-with-store/non-blocking
                inf
                store
                '(lambda (store)
