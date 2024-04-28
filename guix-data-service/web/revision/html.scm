@@ -658,7 +658,7 @@
           ,@(let ((fields (assq-ref query-parameters 'field)))
               (map
                (match-lambda
-                 ((name version synopsis synopsis-locale description description-locale home-page
+                 ((name version has-replacement? synopsis synopsis-locale description description-locale home-page
                         location-file location-line
                         location-column-number licenses)
                   `(tr
@@ -725,7 +725,10 @@
                         (a (@ (href ,(string-append
                                       (string-drop-right path-base 1)
                                       "/" name "/" version
-                                      "?locale=" (assoc-ref query-parameters 'locale))))
+                                      "?locale=" (assoc-ref query-parameters 'locale)
+                                      (if (string=? has-replacement? "t")
+                                          "&has_replacement=on"
+                                          ""))))
                            "More information")))))
                packages))))))
       ,@(if show-next-page?
