@@ -244,13 +244,15 @@
                            (waiters                . ,(length waiters))
                            (checkout-failure-count . ,checkout-failure-count))))
 
-                    (perform-operation
-                     (choice-operation
-                      (wrap-operation
-                       (put-operation reply stats)
-                       (const #t))
-                      (wrap-operation (sleep-operation 0.2)
-                                      (const #f)))))
+                    (spawn-fiber
+                     (lambda ()
+                       (perform-operation
+                        (choice-operation
+                         (wrap-operation
+                          (put-operation reply stats)
+                          (const #t))
+                         (wrap-operation (sleep-operation 1)
+                                         (const #f)))))))
 
                   (loop resources
                         available
