@@ -255,10 +255,11 @@ WHERE git_repository_id = $1
                      (list (number->string git-repository-id)
                            branch-name))))
 
-  (delete-revisions-from-branch conn
-                                git-repository-id
-                                branch-name
-                                commits)
+  (unless (null? commits)
+    (delete-revisions-from-branch conn
+                                  git-repository-id
+                                  branch-name
+                                  commits))
 
   (exec-query
    conn
