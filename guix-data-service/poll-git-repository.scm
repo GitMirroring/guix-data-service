@@ -170,9 +170,9 @@
                   (filter
                    (lambda (branch-name)
                      (let ((excluded-branch?
-                            (member branch-name excluded-branches string=?))
+                            (branch-in-list? excluded-branches branch-name))
                            (included-branch?
-                            (member branch-name included-branches string=?)))
+                            (branch-in-list? included-branches branch-name)))
                        (and (not excluded-branch?)
                             (or (null? included-branches)
                                 included-branch?))))
