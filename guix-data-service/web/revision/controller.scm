@@ -446,7 +446,8 @@
                                commit-hash
                                #:key path-base
                                (header-text
-                                `("Revision " (samp ,commit-hash))))
+                                `("Revision " (samp ,commit-hash)))
+                               (max-age cache-control-default-max-age))
   (letpar& ((packages-count
              (with-resource-from-pool (connection-pool) conn
                (count-packages-in-revision conn commit-hash)))
@@ -484,7 +485,10 @@
                                                      (network_dependent . ,(string=? network-dependent "t"))
                                                      (count             . ,(string->number count))))))
                                        lint-warning-counts)))
-        #:extra-headers http-headers-for-unchanging-content))
+        #:extra-headers
+        `((cache-control
+           . (public
+              (max-age . ,max-age))))))
       (else
        (render-html
         #:sxml (view-revision
@@ -496,7 +500,10 @@
                 lint-warning-counts
                 #:path-base path-base
                 #:header-text header-text)
-        #:extra-headers http-headers-for-unchanging-content)))))
+        #:extra-headers
+        `((cache-control
+           . (public
+              (max-age . ,max-age)))))))))
 
 (define* (render-revision-system-tests mime-types
                                        commit-hash

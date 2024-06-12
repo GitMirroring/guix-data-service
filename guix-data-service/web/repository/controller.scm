@@ -267,7 +267,8 @@
                                  #:path-base path
                                  #:header-text
                                  `("Latest processed revision for branch "
-                                   (samp ,branch-name)))
+                                   (samp ,branch-name))
+                                 #:max-age 60)
            (render-no-latest-revision mime-types
                                       repository-id
                                       branch-name))))
