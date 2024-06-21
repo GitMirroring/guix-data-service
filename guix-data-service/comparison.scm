@@ -255,7 +255,7 @@ GROUP BY derivation_source_files.store_path"))
                                               base_guix_revision_id
                                               target_guix_revision_id
                                               #:key
-                                              (systems #f)
+                                              (system #f)
                                               (targets #f)
                                               (include-builds? #t)
                                               (exclude-unchanged-outputs? #t)
@@ -267,15 +267,8 @@ GROUP BY derivation_source_files.store_path"))
                                               after-name)
   (define extra-constraints
     (string-append
-     (if systems
-         (string-append
-          " AND systems.system IN ("
-          (string-join (map
-                        (lambda (s)
-                          (string-append "'" s "'"))
-                        systems)
-                       ", ")
-          ")")
+     (if system
+         (string-append " AND systems.system = '" system "'")
          "")
      (if targets
          (string-append
