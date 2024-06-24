@@ -127,6 +127,7 @@ guix-data-service: error: missing log line: ~A
 (define* (process-jobs conn #:key max-processes
                        latest-branch-revision-max-processes
                        skip-system-tests?
+                       extra-inferior-environment-variables
                        per-job-parallelism)
   (define (fetch-new-jobs)
     (let ((free-space (free-disk-space "/gnu/store")))
@@ -148,6 +149,11 @@ guix-data-service: error: missing log line: ~A
          ,@(if skip-system-tests?
                '("--skip-system-tests")
                '())
+         ,@(map (match-lambda
+                  ((key . val)
+                   (simple-format #f "--inferior-set-environment-variable=~A=~A"
+                                  key val)))
+                extra-inferior-environment-variables)
          ,@(if per-job-parallelism
                (list (simple-format #f "--parallelism=~A" per-job-parallelism))
                '()))

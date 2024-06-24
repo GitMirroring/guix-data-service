@@ -65,6 +65,7 @@
            (lambda* (conn store guix-revision-id commit
                           guix-source store-path
                           #:key skip-system-tests?
+                          extra-inferior-environment-variables
                           parallelism)
              #t))
 
