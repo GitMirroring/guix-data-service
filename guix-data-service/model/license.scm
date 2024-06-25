@@ -82,4 +82,5 @@
                     (string-or-null comment))))
            license-tuples))
         license-data)
+   #:delete-duplicates? #t
    #:sets-of-data? #t))
