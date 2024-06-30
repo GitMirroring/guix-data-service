@@ -43,7 +43,6 @@
             index
             readme
             general-not-found
-            view-statistics
             view-builds
             view-derivation
             view-formatted-derivation
@@ -305,10 +304,6 @@
             (style "margin-top: 1.3rem;")
             (role "group"))
          (a (@ (class "btn btn-lg btn-default")
-               (href "/statistics")
-               (role "button"))
-            "Statistics")
-         (a (@ (class "btn btn-lg btn-default")
                (href "/jobs")
                (role "button"))
             "Jobs"))))
@@ -334,30 +329,6 @@
                                (not (string-null? (second data))))
                              branches-with-most-recent-commits)))))))
          git-repositories-and-revisions)))))
-
-(define (view-statistics guix-revisions-count derivations-count)
-  (define page-header "Statistics")
-  (layout
-   #:title
-   page-header
-   #:body
-   `(,(header)
-     (div
-      (@ (class "container"))
-      (div
-       (@ (class "row"))
-       (div
-        (@ (class "col-md-6"))
-        (h3 "Guix revisions")
-        (strong (@ (class "text-center")
-                   (style "font-size: 2em; display: block;"))
-                ,guix-revisions-count))
-       (div
-        (@ (class "col-md-6"))
-        (h3 "Derivations")
-        (strong (@ (class "text-center")
-                   (style "font-size: 2em; display: block;"))
-                ,derivations-count)))))))
 
 (define (table/branches-with-most-recent-commits
          git-repository-id branches-with-most-recent-commits)

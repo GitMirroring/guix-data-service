@@ -822,15 +822,6 @@
                   (all-git-repositories conn))))))
      (('GET "builds")
       (delegate-to build-controller))
-     (('GET "statistics")
-      (letpar& ((guix-revisions-count
-                 (with-resource-from-pool (connection-pool) conn count-guix-revisions))
-                (count-derivations
-                 (with-resource-from-pool (connection-pool) conn count-derivations)))
-
-        (render-html
-         #:sxml (view-statistics guix-revisions-count
-                                 count-derivations))))
      (('GET "metrics")
       (parameterize
           ((resource-pool-default-timeout 6))
