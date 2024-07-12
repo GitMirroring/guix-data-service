@@ -635,19 +635,17 @@ ORDER BY coalesce(base_packages.name, target_packages.name) ASC, base_packages.v
                package-data)))
 
 (define (package-derivation-data->names-and-versions package-data)
-  (reverse
+  (reverse!
    (pair-fold
     (lambda (pair result)
       (match pair
-        (((name . version))
-         (cons (cons name version)
-               result))
-        (((name1 . version1) (name2 . version2) rest ...)
-         (if (and (string=? name1 name2)
-                  (string=? version1 version2))
+        ((p1 p2 rest ...)
+         (if (and (string=? (car p1) (car p2))
+                  (string=? (cdr p1) (cdr p2)))
              result
-             (cons (cons name1 version1)
-                   result)))))
+             (cons p1 result)))
+        ((pair)
+         (cons pair result))))
     '()
     (map (match-lambda
            ((base-name base-version _ _ _ _ _ target-name target-version _ _ _ _ _)
@@ -705,7 +703,7 @@ ORDER BY coalesce(base_packages.name, target_packages.name) ASC, base_packages.v
                                    (or (hash-ref result key)
                                        '())))
                   result))
-              (make-hash-table)
+              (make-hash-table 30000)
               vhash))
 
 (define (package-data-vhashes->new-packages base-packages-vhash target-packages-vhash)

@@ -152,17 +152,23 @@
            (sxml->html sxml port)))))
 
 (define* (render-json json #:key (extra-headers '())
-                      (code 200))
+                      (code 200)
+                      stream?)
   (list (build-response
          #:code code
          #:headers (append extra-headers
                            '((content-type . (application/json
                                               (charset . "utf-8")))
                              (vary . (accept)))))
-        (call-with-encoded-output-string
-         "utf-8"
-         (lambda (port)
-           (scm->json json port)))))
+        (if stream?
+            (lambda (port)
+              (set-port-encoding! port "utf-8")
+              (setvbuf port 'block (expt 2 20))
+              (scm->json json port))
+            (call-with-encoded-output-string
+             "utf-8"
+             (lambda (port)
+               (scm->json json port))))))
 
 (define* (render-text text #:key (extra-headers '())
                       (code 200))

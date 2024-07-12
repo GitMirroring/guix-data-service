@@ -731,7 +731,8 @@
                           (target
                            . ((commit . ,target-commit)))))
                       (derivation_changes
-                       . ,derivation-changes))))
+                       . ,derivation-changes))
+                    #:stream? #t))
                   (else
                    (letpar& ((systems
                               (call-with-resource-from-pool (connection-pool)
