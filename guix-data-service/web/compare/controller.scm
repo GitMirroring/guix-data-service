@@ -748,7 +748,8 @@
                               (valid-targets->options targets)
                               build-status-strings
                               build-server-urls
-                              derivation-changes))))))))))))
+                              derivation-changes)
+                      #:stream? #t)))))))))))
 
 (define (render-compare-by-datetime/package-derivations mime-types
                                                         query-parameters)
