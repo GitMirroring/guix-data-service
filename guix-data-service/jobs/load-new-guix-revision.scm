@@ -473,6 +473,10 @@
            'misc-error
            (lambda ()
              (guard (c ((package-cross-build-system-error? c)
+                        #f)
+                       ((package-unsupported-target-error? c)
+                        #f)
+                       ((unsupported-cross-compilation-target-error? c)
                         #f))
                (let ((derivation
                       (if target
@@ -578,6 +582,17 @@
    '(when (defined? 'systems (resolve-module '(guix platform)))
       (use-modules (guix platform)))
    inf)
+
+  (unless (inferior-eval
+           '(defined? 'package-unsupported-target-error?
+              (resolve-module '(guix packages)))
+           inf)
+    (inferior-eval
+     '(define package-unsupported-target-error? (const #f))
+     inf)
+    (inferior-eval
+     '(define unsupported-cross-compilation-target-error? (const #f))
+     inf))
 
   (format (current-error-port)
           "heap size: ~a MiB~%"
