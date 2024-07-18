@@ -1163,7 +1163,7 @@
          (inferior-and-store-pool
           (make-resource-pool
            (lambda ()
-             (let* ((inferior-store (open-connection))
+             (let* ((inferior-store (open-store-connection))
                     (inferior (start-inferior inferior-store)))
                (ensure-non-blocking-store-connection inferior-store)
                (set-build-options inferior-store #:fallback? #t)
@@ -1450,7 +1450,7 @@
   (define inf-and-store-pool
     (make-resource-pool
      (lambda ()
-       (let* ((inferior-store (open-connection))
+       (let* ((inferior-store (open-store-connection))
               (inferior (start-inferior-for-data-extration
                          inferior-store
                          store-path
@@ -2130,20 +2130,29 @@ SKIP LOCKED")
    (exec-query conn query)))
 
 (define (open-store-connection)
-  (let ((store (open-connection)))
-    (ensure-non-blocking-store-connection store)
+  (let ((store (open-connection #:non-blocking? #t
+                                #:built-in-builders '("download"))))
     (set-build-options store #:fallback? #t)
 
     store))
 
 (prevent-inlining-for-tests open-store-connection)
 
-(define (with-store-connection f)
-  (with-store store
-    (ensure-non-blocking-store-connection store)
-    (set-build-options store #:fallback? #t)
+(define* (with-store-connection proc)
+  (let ((store (open-store-connection)))
+    (define (thunk)
+      (parameterize ((current-store-protocol-version
+                      (store-connection-version store)))
+        (call-with-values (lambda () (proc store))
+          (lambda results
+            (close-connection store)
+            (apply values results)))))
 
-    (f store)))
+    (with-exception-handler (lambda (exception)
+                              (close-connection store)
+                              (raise-exception exception))
+      thunk)))
+
 
 (prevent-inlining-for-tests with-store-connection)
 
