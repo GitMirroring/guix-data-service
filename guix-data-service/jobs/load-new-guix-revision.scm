@@ -1557,6 +1557,26 @@
         "inserting data"
       (let* ((package-ids
               (insert-packages conn packages-data)))
+        (let* ((package-derivation-ids
+                (with-time-logging "inferior-data->package-derivation-ids"
+                  (inferior-data->package-derivation-ids
+                   conn
+                   inf
+                   package-ids
+                   inferior-packages-system-and-target-to-derivations-alist)))
+               (ids-count
+                (length package-derivation-ids)))
+          (chunk-for-each! (lambda (package-derivation-ids-chunk)
+                             (insert-guix-revision-package-derivations
+                              conn
+                              guix-revision-id
+                              package-derivation-ids-chunk))
+                           2000
+                           package-derivation-ids)
+          (simple-format
+           #t "Successfully loaded ~A package/derivation pairs\n"
+           ids-count))
+
         (when inferior-lint-warnings
           (let* ((lint-checker-ids
                   (lint-checkers->lint-checker-ids
@@ -1591,26 +1611,6 @@
           (insert-system-tests-for-guix-revision conn
                                                  guix-revision-id
                                                  inferior-system-tests))
-
-        (let* ((package-derivation-ids
-                (with-time-logging "inferior-data->package-derivation-ids"
-                  (inferior-data->package-derivation-ids
-                   conn
-                   inf
-                   package-ids
-                   inferior-packages-system-and-target-to-derivations-alist)))
-               (ids-count
-                (length package-derivation-ids)))
-          (chunk-for-each! (lambda (package-derivation-ids-chunk)
-                             (insert-guix-revision-package-derivations
-                              conn
-                              guix-revision-id
-                              package-derivation-ids-chunk))
-                           2000
-                           package-derivation-ids)
-          (simple-format
-           #t "Successfully loaded ~A package/derivation pairs\n"
-           ids-count))
 
         (with-time-logging
             "insert-guix-revision-package-derivation-distribution-counts"
