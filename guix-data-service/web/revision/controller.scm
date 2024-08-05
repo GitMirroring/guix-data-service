@@ -1146,7 +1146,8 @@
                                                    `((target . ,target))
                                                    '())
                                              (builds . ,builds))))
-                                        derivations))))))
+                                        derivations))))
+                #:stream? #t))
               (else
                (letpar& ((systems
                           (call-with-resource-from-pool (connection-pool)
