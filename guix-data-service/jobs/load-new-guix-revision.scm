@@ -1199,6 +1199,8 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
 
           all-ids))))
 
+(prevent-inlining-for-tests derivation-file-names->derivation-ids)
+
 (define guix-store-path
   (let ((store-path #f))
     (lambda (store)
