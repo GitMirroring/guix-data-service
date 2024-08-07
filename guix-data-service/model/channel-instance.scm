@@ -22,36 +22,28 @@
   #:use-module (json)
   #:use-module (guix utils)
   #:use-module (guix-data-service model utils)
-  #:use-module (guix-data-service model derivation)
   #:export (insert-channel-instances
             channel-instances-exist-for-guix-revision?
             select-channel-instances-for-guix-revision))
 
 (define (insert-channel-instances conn
                                   guix-revision-id
-                                  derivations-by-system)
-  (let ((derivation-ids
-         (derivation-file-names->derivation-ids
-          conn
-          (list->vector
-           (map cdr derivations-by-system)))))
-
-    (exec-query
-     conn
-     (string-append
-      "
+                                  derivation-ids-by-system)
+  (exec-query
+   conn
+   (string-append
+    "
 INSERT INTO channel_instances
   (guix_revision_id, system, derivation_id)
 VALUES "
-      (string-join
-       (map (lambda (system derivation-id)
-              (simple-format #f "(~A, '~A', ~A)"
-                             guix-revision-id
-                             system
-                             derivation-id))
-            (map car derivations-by-system)
-            (vector->list derivation-ids))
-       ", "))))
+    (string-join
+     (map (lambda (derivation-id-and-system)
+            (simple-format #f "(~A, '~A', ~A)"
+                           guix-revision-id
+                           (car derivation-id-and-system)
+                           (cdr derivation-id-and-system)))
+          derivation-ids-by-system)
+     ", ")))
   #t)
 
 (define (channel-instances-exist-for-guix-revision? conn commit-hash)
