@@ -20,6 +20,7 @@
   #:use-module (ice-9 threads)
   #:use-module (squee)
   #:use-module (guix-data-service database)
+  #:use-module (guix-data-service model system)
   #:export (insert-guix-revision-package-derivations
 
             insert-guix-revision-package-derivation-distribution-counts
@@ -46,17 +47,9 @@
 
 (define (insert-guix-revision-package-derivation-distribution-counts
          conn
-         guix-revision-id)
-  (define system-ids-and-targets
-    (exec-query
-     conn
-     "
-SELECT DISTINCT system_id, target
-FROM package_derivations
-INNER JOIN guix_revision_package_derivations
-  ON package_derivations.id = guix_revision_package_derivations.package_derivation_id
-WHERE revision_id = $1"
-     (list guix-revision-id)))
+         guix-revision-id
+         system
+         target)
 
   (define (get-count-for-next-level system-id target level-counts)
     (define next-level
@@ -154,17 +147,16 @@ VALUES ($1, $2, $3, $4, $5)"
            (number->string level)
            (number->string count))))
 
-  (for-each
-   (match-lambda
-     ((system-id target)
+  (define system-id
+    (number->string
+     (system->system-id conn system)))
 
-      (let loop ((level-counts '()))
-        (let ((level (length level-counts))
-              (count (get-count-for-next-level system-id target level-counts)))
-          (unless (= count 0)
-            (insert-level-count system-id target level count)
-            (loop (append level-counts (list count))))))))
-   system-ids-and-targets))
+  (let loop ((level-counts '()))
+    (let ((level (length level-counts))
+          (count (get-count-for-next-level system-id target level-counts)))
+      (unless (= count 0)
+        (insert-level-count system-id target level count)
+        (loop (append level-counts (list count)))))))
 
 (define (backfill-guix-revision-package-derivation-distribution-counts conn)
   (define revision-ids
@@ -183,12 +175,29 @@ ORDER BY id DESC")))
   (for-each
    (lambda (revision-id)
      (simple-format #t "backfilling guix_revision_package_derivation_distribution_counts for revision ~A\n" revision-id)
-     (with-postgresql-transaction
-      conn
-      (lambda (conn)
-        (insert-guix-revision-package-derivation-distribution-counts
-         conn
-         revision-id))))
+     (let ((system-ids-and-targets
+            (exec-query
+             conn
+             "
+SELECT DISTINCT system_id, target
+FROM package_derivations
+INNER JOIN guix_revision_package_derivations
+  ON package_derivations.id = guix_revision_package_derivations.package_derivation_id
+WHERE revision_id = $1"
+             (list revision-id))))
+
+       (with-postgresql-transaction
+        conn
+        (lambda (conn)
+          (for-each
+           (match-lambda
+             ((system-id target)
+              (insert-guix-revision-package-derivation-distribution-counts
+               conn
+               revision-id
+               system-id
+               target)))
+           system-ids-and-targets)))))
    revision-ids))
 
 (define* (get-sql-to-select-package-and-related-derivations-for-revision
