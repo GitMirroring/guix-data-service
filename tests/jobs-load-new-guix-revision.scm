@@ -58,7 +58,8 @@
          ((guix-data-service jobs load-new-guix-revision)
           channel-derivations-by-system->guix-store-item
           (lambda (channel-derivations-by-system)
-            "/gnu/store/test"))
+            (values "/gnu/store/test"
+                    "/gnu/store/test.drv")))
 
          (mock
           ((guix-data-service jobs load-new-guix-revision)
