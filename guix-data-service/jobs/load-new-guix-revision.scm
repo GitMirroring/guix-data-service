@@ -1889,7 +1889,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
 
            (inferior-eval '(vector-length gds-inferior-packages) inferior)))))
 
-    (define chunk-size 5000)
+    (define chunk-size 3000)
 
     (define (check-wal-size)
       (let loop ((wal-bytes
