@@ -49,7 +49,7 @@
 (define (insert-guix-revision-package-derivation-distribution-counts
          conn
          guix-revision-id
-         system
+         system-id
          target)
 
   (define (get-count-for-next-level system-id target level-counts)
@@ -147,10 +147,6 @@ VALUES ($1, $2, $3, $4, $5)"
            target
            (number->string level)
            (number->string count))))
-
-  (define system-id
-    (number->string
-     (system->system-id conn system)))
 
   (let loop ((level-counts '()))
     (let ((level (length level-counts))

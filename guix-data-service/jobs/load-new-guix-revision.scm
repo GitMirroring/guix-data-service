@@ -1974,7 +1974,8 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
           (insert-guix-revision-package-derivation-distribution-counts
            conn
            guix-revision-id
-           system
+           (number->string
+            (system->system-id conn system))
            (or target "")))))
 
     (let ((process-system-and-target/fiberized
