@@ -969,10 +969,7 @@
           (h1 "An error occurred")
           (p "Sorry about that!")
           ,@(if error
-                (match error
-                  ((key . args)
-                   `((b ,key)
-                     (pre ,args))))
+                `((pre ,error))
                 '())))))
 
 (define* (server-starting-up-page)
