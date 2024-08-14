@@ -281,5 +281,5 @@ port. Also, the port used can be changed by passing the --port option.\n"
 
           (wait finished?))
         #:hz 0
-        #:parallelism 2))
+        #:parallelism 4))
      finished?)))
