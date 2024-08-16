@@ -1792,9 +1792,12 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                     (lambda ()
                       (stat:size (stat "/var/guix/db/db.sqlite-wal")))
                     (lambda _ 0))))
-        (when (> wal-bytes (* 512 (expt 2 20)))
-          (simple-format #t "debug: guix-daemon WAL is large (~A), waiting\n"
-                         wal-bytes)
+        (when (> wal-bytes (* 256 (expt 2 20)))
+          (let ((stats (resource-pool-stats inf-and-store-pool)))
+            (simple-format
+             #t "debug: guix-daemon WAL is large (~A), ~A inferiors, waiting\n"
+             wal-bytes
+             (assq-ref stats 'resources)))
 
           (sleep 30)
           (loop (catch #t
