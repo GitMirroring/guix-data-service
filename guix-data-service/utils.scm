@@ -44,6 +44,7 @@
 
             resource-pool-default-timeout
             %resource-pool-timeout-handler
+            resource-pool-timeout-error?
             make-resource-pool
             destroy-resource-pool
             call-with-resource-from-pool
