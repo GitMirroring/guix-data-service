@@ -1775,7 +1775,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
            (cons inferior inferior-store))))
      parallelism
      #:min-size 0
-     #:idle-seconds 2
+     #:idle-seconds 20
      #:destructor
      (match-lambda
        ((inferior . store)
