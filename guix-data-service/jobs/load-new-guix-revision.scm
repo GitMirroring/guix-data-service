@@ -1938,7 +1938,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
 
          (inferior-eval '(vector-length gds-inferior-packages) inferior))))
 
-    (define chunk-size 3000)
+    (define chunk-size 1000)
 
     (define (process-system-and-target system target)
       (with-time-logging
