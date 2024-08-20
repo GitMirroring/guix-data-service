@@ -55,6 +55,11 @@
                 (lambda (opt name arg result)
                   (alist-cons 'inferior-environment-variable
                               (string-split arg #\=)
+                              result)))
+        (option '("free-space-requirement") #t #f
+                (lambda (opt name arg result)
+                  (alist-cons 'free-space-requirement
+                              (string->number arg)
                               result)))))
 
 (define %default-options
@@ -109,7 +114,9 @@
                    (_ #f))
                  opts)
                 #:per-job-parallelism
-                (assq-ref opts 'per-job-parallelism)))
-           (lambda _
-             (backtrace))))
+                (assq-ref opts 'per-job-parallelism)
+                #:free-space-requirement
+                (assq-ref opts 'free-space-requirement)))
+             (lambda _
+               (backtrace))))
        #:unwind? #t))))

@@ -128,10 +128,12 @@ guix-data-service: error: missing log line: ~A
                        latest-branch-revision-max-processes
                        skip-system-tests?
                        extra-inferior-environment-variables
-                       per-job-parallelism)
+                       per-job-parallelism
+                       (free-space-requirement
+                        (* 2 (expt 2 30)))) ; 2G
   (define (fetch-new-jobs)
     (let ((free-space (free-disk-space "/gnu/store")))
-      (if (< free-space (* 2 (expt 2 30))) ; 2G
+      (if (< free-space free-space-requirement)
           (begin
             (simple-format
              (current-error-port)
