@@ -98,3 +98,4 @@ cascade_nar_foreign_keys 2023-08-01T09:42:33Z Chris <chris@felis> # Make it easi
 nar_indexes 2023-08-01T11:37:35Z Chris <chris@felis> # Add nar related indexes
 git_repositories_poll_interval 2023-10-08T20:36:09Z Chris <chris@felis> # Add git_repositories.poll_interval
 git_repositories_job_priority 2024-03-07T09:39:27Z Chris <chris@felis> # Add git_repositories.job_priority
+build_server_build_id_index 2024-09-07T17:42:28Z Chris <chris@felis> # Add index on builds.build_server_build_id
