@@ -198,7 +198,21 @@ port. Also, the port used can be changed by passing the --port option.\n"
                   (primitive-exit 1))
               (lambda ()
                 (parameterize
-                    ((connection-pool
+                    ((background-connection-pool
+                      (make-resource-pool
+                       (lambda ()
+                         (open-postgresql-connection
+                          "background"
+                          postgresql-statement-timeout))
+                       4
+                       #:name "background"
+                       #:idle-seconds 5
+                       #:destructor
+                       (lambda (conn)
+                         (close-postgresql-connection conn "background"))
+                       #:scheduler priority-scheduler))
+
+                     (connection-pool
                       (make-resource-pool
                        (lambda ()
                          (open-postgresql-connection
@@ -246,7 +260,7 @@ port. Also, the port used can be changed by passing the --port option.\n"
 
                   (spawn-fiber
                    (lambda ()
-                     (with-resource-from-pool (connection-pool) conn
+                     (with-resource-from-pool (background-connection-pool) conn
                        (backfill-guix-revision-package-derivation-distribution-counts
                         conn)))
                    request-scheduler)

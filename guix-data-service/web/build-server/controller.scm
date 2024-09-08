@@ -124,7 +124,7 @@
   (define (spawn-fiber-for-handler handler)
     (spawn-fiber
      (lambda ()
-       (with-resource-from-pool (connection-pool) conn
+       (with-resource-from-pool (background-connection-pool) conn
          (with-exception-handler
              (lambda (exn)
                (simple-format

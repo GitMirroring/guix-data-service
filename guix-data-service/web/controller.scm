@@ -75,8 +75,12 @@
             make-render-metrics
             controller
 
+            background-connection-pool
             connection-pool
             reserved-connection-pool))
+
+(define background-connection-pool
+  (make-parameter #f))
 
 (define connection-pool
   (make-parameter #f))
