@@ -180,7 +180,8 @@
 
          (resource-pools
           `(("normal" . ,(connection-pool))
-            ("reserved" . ,(reserved-connection-pool))))
+            ("reserved" . ,(reserved-connection-pool))
+            ("background" . ,(background-connection-pool))))
 
          (resource-pool-metrics
           `((resources . ,(make-gauge-metric
