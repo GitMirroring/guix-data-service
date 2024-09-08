@@ -240,7 +240,7 @@ port. Also, the port used can be changed by passing the --port option.\n"
                          (close-postgresql-connection conn "web-reserved"))
                        #:scheduler priority-scheduler))
 
-                     (resource-pool-default-timeout 5))
+                     (resource-pool-default-timeout 6))
 
                   (let ((resource-pool-checkout-failures-metric
                          (make-counter-metric registry
