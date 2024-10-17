@@ -60,6 +60,7 @@
 
             fibers-delay
             fibers-force
+            fibers-promise-reset
 
             fibers-batch-for-each
             fibers-for-each
@@ -796,6 +797,10 @@ If already in the worker thread, call PROC immediately."
             (if (exception? res)
                 (raise-exception res)
                 (apply values res))))))
+
+(define (fibers-promise-reset fp)
+  (atomic-box-set! (fibers-promise-values-box fp)
+                   #f))
 
 (define (fibers-batch-for-each proc batch-size . lists)
   ;; Like split-at, but don't care about the order of the resulting lists, and
