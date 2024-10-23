@@ -1723,6 +1723,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
            (unless (valid-path? inferior-store guix-derivation)
              (simple-format #t "warning: attempting to substitute guix derivation (~A)\n"
                             guix-derivation)
+             (fibers-force guix-revision-id-promise)
              (ensure-path inferior-store guix-derivation))
            (simple-format #t "warning: building (~A)\n"
                           guix-derivation)
