@@ -2017,6 +2017,8 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
 
     (let ((get-derivations/fiberized
            (fiberize get-derivations
+                     ;; Limit concurrency here to keep focused on specific
+                     ;; systems until they've been fully processed
                      #:parallelism parallelism)))
       (par-map&
        (match-lambda
