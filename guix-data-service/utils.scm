@@ -281,7 +281,7 @@
                                     (perform-operation
                                      (choice-operation
                                       (put-operation waiter 'resource-pool-retry-checkout)
-                                      (sleep-operation 0.2))))))
+                                      (sleep-operation 10))))))
                                waiters)
 
                               (loop resources
@@ -306,7 +306,7 @@
                               (perform-operation
                                (choice-operation
                                 (put-operation waiter 'resource-pool-retry-checkout)
-                                (sleep-operation 0.2))))))
+                                (sleep-operation 10))))))
                          waiters)
 
                         (loop resources
