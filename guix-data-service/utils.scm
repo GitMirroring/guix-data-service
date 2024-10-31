@@ -52,6 +52,7 @@
             with-resource-from-pool
             resource-pool-stats
 
+            call-with-default-io-waiters
             make-worker-thread-channel
             %worker-thread-default-timeout
             call-with-worker-thread
@@ -496,6 +497,14 @@ available.  Return the resource once PROC has returned."
                                (make-resource-pool-timeout-error))))))
           (raise-exception
            (make-resource-pool-timeout-error))))))
+
+(define (call-with-default-io-waiters thunk)
+  (parameterize
+      ((current-read-waiter (@@ (ice-9 suspendable-ports)
+                                default-read-waiter))
+       (current-write-waiter (@@ (ice-9 suspendable-ports)
+                                 default-write-waiter)))
+    (thunk)))
 
 (define %worker-thread-args
   (make-parameter #f))
