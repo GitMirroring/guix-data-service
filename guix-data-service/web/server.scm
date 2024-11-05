@@ -260,6 +260,9 @@ port. Also, the port used can be changed by passing the --port option.\n"
 
                   (spawn-fiber
                    (lambda ()
+                     (while (not (check-startup-completed startup-completed))
+                       (sleep 1))
+
                      (with-resource-from-pool (background-connection-pool) conn
                        (backfill-guix-revision-package-derivation-distribution-counts
                         conn)))

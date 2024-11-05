@@ -19,6 +19,7 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-19)
   #:use-module (ice-9 match)
+  #:use-module (ice-9 atomic)
   #:use-module (ice-9 threads)
   #:use-module (fibers)
   #:use-module (fibers channels)
@@ -149,7 +150,7 @@
             (lambda (channel)
               (put-message channel (cons build-server-id build-ids)))))))
 
-(define (start-substitute-query-threads)
+(define (start-substitute-query-threads startup-completed?)
   (define channel
     (make-channel))
 
@@ -161,6 +162,9 @@
        (lambda ()
          (set-thread-name "request substitute query"))
        (const #t))
+
+     (while (not (atomic-box-ref startup-completed?))
+       (sleep 1))
 
      (while #t
        (with-exception-handler
@@ -207,6 +211,9 @@
        (lambda ()
          (set-thread-name "bulk substitute query"))
        (const #t))
+
+     (while (not (atomic-box-ref startup-completed?))
+       (sleep 1))
 
      (while #t
        (with-exception-handler

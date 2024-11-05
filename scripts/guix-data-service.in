@@ -197,7 +197,7 @@
           (lambda (port)
             (simple-format port "~A\n" (getpid)))))
 
-      (start-substitute-query-threads)
+      (start-substitute-query-threads startup-completed)
 
       (call-with-new-thread
        (lambda ()
