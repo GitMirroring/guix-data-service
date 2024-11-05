@@ -1839,7 +1839,6 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
        db-conn)
      1
      #:name "postgres"
-     #:assume-reliable-waiters? #t
      #:min-size 0))
 
   (define package-ids-promise

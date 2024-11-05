@@ -121,8 +121,7 @@
                              destructor
                              lifetime
                              scheduler
-                             (name "unnamed")
-                             assume-reliable-waiters?)
+                             (name "unnamed"))
   (define (initializer/safe)
     (with-exception-handler
         (lambda (exn)
@@ -246,8 +245,18 @@
                                   waiters
                                   resources-last-used)))))
                  (('return resource)
-                  (if (and assume-reliable-waiters?
-                           (not (null? waiters)))
+                  (if (null? waiters)
+                      (loop resources
+                            (cons resource available)
+                            waiters
+                            (begin
+                              (list-set!
+                               resources-last-used
+                               (list-index (lambda (x)
+                                             (eq? x resource))
+                                           resources)
+                               (get-internal-real-time))
+                              resources-last-used))
                       (let ((checkout-success?
                              (perform-operation
                               (choice-operation
@@ -294,33 +303,7 @@
                                                      (eq? x resource))
                                                    resources)
                                        (get-internal-real-time))
-                                      resources-last-used)))))
-                      (begin
-                        ;; When a resource is returned, prompt all the waiters
-                        ;; to request again.  This is to avoid the pool waiting
-                        ;; on channels that may be dead.
-                        (for-each
-                         (lambda (waiter)
-                           (spawn-fiber
-                            (lambda ()
-                              (perform-operation
-                               (choice-operation
-                                (put-operation waiter 'resource-pool-retry-checkout)
-                                (sleep-operation 10))))))
-                         waiters)
-
-                        (loop resources
-                              (cons resource available)
-                              ;; clear waiters, as they've been notified
-                              '()
-                              (begin
-                                (list-set!
-                                 resources-last-used
-                                 (list-index (lambda (x)
-                                               (eq? x resource))
-                                             resources)
-                                 (get-internal-real-time))
-                                resources-last-used)))))
+                                      resources-last-used)))))))
                  (('stats reply)
                   (let ((stats
                          `((resources              . ,(length resources))
