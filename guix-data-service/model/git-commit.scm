@@ -43,5 +43,5 @@ ON CONFLICT DO NOTHING"
           conn
           "SELECT 1 FROM git_commits WHERE commit = $1"
           (list commit))
-    (#f #f)
+    (() #f)
     (_ #t)))
