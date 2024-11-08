@@ -77,7 +77,12 @@ FROM license_sets")
                 ((null? a) #f)
                 ((null? b) #t)
                 (else
-                 (< (car a) (car b))))))))
+                 (let ((a1 (car a))
+                       (b1 (car b)))
+                   (if (= a1 b1)
+                       (loop (cdr a)
+                             (cdr b))
+                       (< a1 b1)))))))))
          (new-license-set-entries
           (if (null? missing-license-sets)
               '()
