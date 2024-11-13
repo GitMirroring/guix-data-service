@@ -22,6 +22,7 @@
   #:use-module (squee)
   #:use-module (guix-data-service model utils)
   #:export (system->system-id
+            lookup-system-id
             list-systems))
 
 (define system->system-id-cache
@@ -44,6 +45,22 @@
                       id)
            (set! systems-cache #f)
            id)))))
+
+(define (lookup-system-id conn system)
+  (let ((cached-value (hash-ref system->system-id-cache
+                                system)))
+    (or cached-value
+        (match (exec-query
+                conn
+                "SELECT id FROM systems WHERE system = $1"
+                (list system))
+          (((id-string))
+           (let ((id (string->number id-string)))
+             (hash-set! system->system-id-cache
+                        system
+                        id)
+             id))
+          (() #f)))))
 
 (define (list-systems conn)
   (if systems-cache

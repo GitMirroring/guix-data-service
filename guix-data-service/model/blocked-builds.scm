@@ -353,7 +353,7 @@ WHERE status IN ('failed', 'failed-dependency', 'failed-other', 'canceled')
       (get-sql-to-select-package-and-related-derivations-for-revision
        conn
        (commit->revision-id conn revision-commit)
-       #:system-id (system->system-id conn system)
+       #:system-id (lookup-system-id conn system)
        #:target target)
       (string-append
        "
@@ -369,7 +369,7 @@ WITH RECURSIVE all_derivations AS (
          (simple-format
           #f "
       AND system_id = ~A\n"
-          (system->system-id conn system))
+          (lookup-system-id conn system))
          "")
      (if target
          (simple-format

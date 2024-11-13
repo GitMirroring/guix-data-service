@@ -271,7 +271,7 @@ GROUP BY derivation_source_files.store_path"))
      (if system
          (string-append
           " AND package_derivations.system_id = "
-          (number->string (system->system-id conn system)))
+          (number->string (lookup-system-id conn system)))
          "")
      (if targets
          (string-append
