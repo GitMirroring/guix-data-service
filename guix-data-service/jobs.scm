@@ -30,6 +30,8 @@
             count-log-parts
             combine-log-parts!
 
+            guix-revision-id-for-job
+
             process-jobs
 
             default-max-processes))
@@ -123,6 +125,19 @@ guix-data-service: error: missing log line: ~A
   (drop-log-parts-sequence conn job-id)
   (with-time-logging "vacuuming log parts"
     (vacuum-log-parts-table conn)))
+
+(define (guix-revision-id-for-job conn job-id)
+  (match (exec-query
+          conn
+          "
+SELECT guix_revisions.id
+FROM guix_revisions
+INNER JOIN load_new_guix_revision_jobs
+  ON guix_revisions.git_repository_id = load_new_guix_revision_jobs.git_repository_id
+ AND guix_revisions.commit = load_new_guix_revision_jobs.commit
+WHERE load_new_guix_revision_jobs.id = $1"
+          (list (simple-format #f "~A" job-id)))
+    (((id)) id)))
 
 (define* (process-jobs conn #:key max-processes
                        latest-branch-revision-max-processes
