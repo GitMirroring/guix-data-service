@@ -360,7 +360,8 @@
                        (simple-format (current-error-port)
                                       "exception checking ~A with ~A checker: ~A\n"
                                       package checker-name exn)
-                       (raise-exception exn))
+                       ;; TODO Record and report this exception
+                       '())
                    (lambda ()
                      (if (and lint-checker-requires-store?-defined?
                               (lint-checker-requires-store? checker))
