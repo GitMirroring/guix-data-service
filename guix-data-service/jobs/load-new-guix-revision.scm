@@ -1925,8 +1925,12 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                             (list
                              name
                              network-dependent
-                             (lint-checker-description-data->lint-checker-description-set-id
-                              conn descriptions-by-locale))))
+                             ;; Uses of sort may cause problems
+                             (call-with-worker-thread
+                              utility-thread-channel
+                              (lambda ()
+                                (lint-checker-description-data->lint-checker-description-set-id
+                                 conn descriptions-by-locale))))))
                          inferior-lint-checkers-data))))
                 (lint-warnings-data
                  (fibers-map
