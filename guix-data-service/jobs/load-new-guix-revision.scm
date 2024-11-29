@@ -945,8 +945,9 @@
   (let ((missing-file-names
          (vector-fold
           (lambda (_ result file-name)
-            (if (hash-ref derivation-ids-hash-table
-                          file-name)
+            (if (and file-name
+                     (hash-ref derivation-ids-hash-table
+                               file-name))
                 result
                 (cons file-name
                       result)))
