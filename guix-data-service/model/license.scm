@@ -21,6 +21,7 @@
   #:use-module (ice-9 match)
   #:use-module (squee)
   #:use-module (guix inferior)
+  #:use-module (guix-data-service database)
   #:use-module (guix-data-service model utils)
   #:export (inferior-packages->license-id-lists
             inferior-packages->license-data))

@@ -29,6 +29,7 @@
   #:use-module (guix i18n)
   #:use-module (guix inferior)
   #:use-module (guix-data-service utils)
+  #:use-module (guix-data-service database)
   #:use-module (guix-data-service model location)
   #:use-module (guix-data-service model utils)
   #:export (select-package-metadata-by-revision-name-and-version
