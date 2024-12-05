@@ -56,8 +56,7 @@ FROM guix_revisions
 WHERE commit = $1
   AND git_repository_id = $2"
           (list commit git-repository-id))
-    (((id))
-     id)
+    (((id)) (string->number id))
     (() #f)))
 
 (define (insert-guix-revision conn git-repository-id commit)
@@ -67,7 +66,7 @@ INSERT INTO guix_revisions (git_repository_id, commit)
   VALUES ($1, $2) RETURNING id")
 
   (match (exec-query conn insert (list git-repository-id commit))
-    (((id)) id)))
+    (((id)) (string->number id))))
 
 (define (guix-commit-exists? conn commit)
   (define query

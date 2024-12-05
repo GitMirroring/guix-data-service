@@ -34,17 +34,16 @@
   (let ((cached-value (hash-ref system->system-id-cache
                                 system)))
     (or cached-value
-        (match (insert-missing-data-and-return-all-ids
-                conn
-                "systems"
-                '(system)
-                `((,system)))
-          ((id)
-           (hash-set! system->system-id-cache
-                      system
-                      id)
-           (set! systems-cache #f)
-           id)))))
+        (let ((id (insert-and-return-id
+                   conn
+                   "systems"
+                   '(system)
+                   (list system))))
+          (hash-set! system->system-id-cache
+                     system
+                     id)
+          (set! systems-cache #f)
+          id))))
 
 (define (lookup-system-id conn system)
   (let ((cached-value (hash-ref system->system-id-cache

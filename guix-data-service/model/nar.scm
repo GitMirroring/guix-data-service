@@ -57,11 +57,12 @@
          narinfos))
 
   (let ((nar-ids
-         (insert-missing-data-and-return-all-ids
-          conn
-          "nars"
-          '(store_path hash_algorithm hash size system deriver)
-          data)))
+         (vector->list
+          (insert-missing-data-and-return-all-ids
+           conn
+           "nars"
+           '(store_path hash_algorithm hash size system deriver)
+           (list->vector data)))))
 
     (let ((reference-data
            (concatenate
@@ -176,49 +177,45 @@ VALUES ($1, $2)")
                               #\;)
            ((version host-name signature-data)
 
-            (first
-             (insert-missing-data-and-return-all-ids
-              conn
-              "narinfo_signature_data"
-              '(version host_name data_hash data_hash_algorithm
-                        data_json sig_val_json narinfo_signature_public_key_id
-                        narinfo_body narinfo_signature_line)
-              (list
-               (append (list (string->number version)
-                             host-name)
-                       (let* ((data-sexp
-                               (find (match-lambda
-                                       ((component data ...)
-                                        (if (eq? component 'data)
-                                            data
-                                            #f))
-                                       (_ #f))
-                                     signature-sexp))
-                              (hash-sexp
-                               (third data-sexp))
-                              (hash-algorithm
-                               (second hash-sexp))
-                              (hash
-                               (third hash-sexp)))
-                         (list
-                          (bytevector->base16-string hash)
-                          hash-algorithm
-                          (cons "jsonb"
-                                (sexp->json-string data-sexp))))
-                       (let ((sig-val-sexp
-                              (find (match-lambda
-                                      ((component data ...)
-                                       (if (eq? component 'sig-val)
-                                           data
-                                           #f))
-                                      (_ #f))
-                                    signature-sexp)))
-                         (list
-                          (cons "jsonb"
-                                (sexp->json-string sig-val-sexp))))
-                       (list public-key-id
-                             body
-                             signature-line))))))))))))
+            (insert-and-return-id
+             conn
+             "narinfo_signature_data"
+             '(version host_name data_hash data_hash_algorithm
+                       data_json sig_val_json narinfo_signature_public_key_id
+                       narinfo_body narinfo_signature_line)
+             (append (list (string->number version)
+                           host-name)
+                     (let* ((data-sexp
+                             (find (match-lambda
+                                     ((component data ...)
+                                      (if (eq? component 'data)
+                                          data
+                                          #f))
+                                     (_ #f))
+                                   signature-sexp))
+                            (hash-sexp
+                             (third data-sexp))
+                            (hash-algorithm
+                             (second hash-sexp))
+                            (hash
+                             (third hash-sexp)))
+                       (list
+                        (bytevector->base16-string hash)
+                        hash-algorithm
+                        (sexp->json-string data-sexp)))
+                     (let ((sig-val-sexp
+                            (find (match-lambda
+                                    ((component data ...)
+                                     (if (eq? component 'sig-val)
+                                         data
+                                         #f))
+                                    (_ #f))
+                                  signature-sexp)))
+                       (list
+                        (sexp->json-string sig-val-sexp)))
+                     (list public-key-id
+                           body
+                           signature-line))))))))))
 
 (define (narinfo-signature->public-key-id conn signature)
   (let* ((public-key-sexp
@@ -232,13 +229,11 @@ VALUES ($1, $2)")
          (public-key-json-string
           (sexp->json-string public-key-sexp)))
 
-    (first
-     (insert-missing-data-and-return-all-ids
-      conn
-      "narinfo_signature_public_keys"
-      '(sexp_json)
-      (list (list (cons "jsonb"
-                        public-key-json-string)))))))
+    (insert-and-return-id
+     conn
+     "narinfo_signature_public_keys"
+     '(sexp_json)
+     (list public-key-json-string))))
 
 (define (select-package-output-availability-for-revision conn revision-commit)
   (define query

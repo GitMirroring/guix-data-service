@@ -510,19 +510,20 @@ WHERE derivations.file_name = $1"
                        derivation-output-details-lists
                        build-server-build-ids)
   (let ((build-ids
-         (insert-missing-data-and-return-all-ids
-          conn
-          "builds"
-          '(build_server_id derivation_file_name build_server_build_id)
-          (map (lambda (derivation-file-name build-server-build-id)
-                 (list build-server-id
-                       derivation-file-name
-                       (if (string? build-server-build-id)
-                           build-server-build-id
-                           '())))
-               derivation-file-names
-               build-server-build-ids)
-          #:delete-duplicates? #t)))
+         (vector->list
+          (insert-missing-data-and-return-all-ids
+           conn
+           "builds"
+           '(build_server_id derivation_file_name build_server_build_id)
+           (list->vector
+            (map (lambda (derivation-file-name build-server-build-id)
+                   (list build-server-id
+                         derivation-file-name
+                         (if (string? build-server-build-id)
+                             build-server-build-id
+                             '())))
+                 derivation-file-names
+                 build-server-build-ids))))))
 
     (for-each
      (lambda (build-id derivation-output-details)

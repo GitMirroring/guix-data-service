@@ -17,6 +17,7 @@
 
 (define-module (guix-data-service model license)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-43)
   #:use-module (ice-9 vlist)
   #:use-module (ice-9 match)
   #:use-module (squee)
@@ -50,7 +51,7 @@
                     (current-error-port)
                     "error: unknown license value ~A for package ~A"
                     x package)
-                   '()))
+                   #f))
                 values))
           (x
            (simple-format
@@ -70,18 +71,21 @@
         ;; save non string values as NULL
         NULL))
 
-  (insert-missing-data-and-return-all-ids
-   conn
-   "licenses"
-   `(name uri comment)
-   (map (lambda (license-tuples)
-          (map
-           (match-lambda
-             ((name uri comment)
-              (list name
-                    (string-or-null uri)
-                    (string-or-null comment))))
-           license-tuples))
-        license-data)
-   #:delete-duplicates? #t
-   #:sets-of-data? #t))
+  (vector-map
+   (lambda (_ license-tuples)
+     (if (null? license-tuples)
+         #()
+         (insert-missing-data-and-return-all-ids
+          conn
+          "licenses"
+          `(name uri comment)
+          (list->vector
+           (filter-map
+            (match-lambda
+              ((name uri comment)
+               (list name
+                     (string-or-null uri)
+                     (string-or-null comment)))
+              (#f #f))
+            license-tuples)))))
+   license-data))

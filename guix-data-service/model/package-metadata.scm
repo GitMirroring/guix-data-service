@@ -205,27 +205,6 @@ WHERE packages.id IN (
                 (json-string->scm license-json)))))
    (exec-query conn query (list revision-commit-hash name version locale))))
 
-(define (insert-package-metadata metadata-rows)
-  (string-append "INSERT INTO package_metadata "
-                 "(synopsis, description, home_page, location_id, license_set_id) "
-                 "VALUES "
-                 (string-join
-                  (map (match-lambda
-                         ((synopsis description home_page
-                                    location-id license-set-id)
-                          (string-append
-                           "("
-                           (value->quoted-string-or-null synopsis) ","
-                           (value->quoted-string-or-null description) ","
-                           (value->quoted-string-or-null home_page) ","
-                           location-id ","
-                           license-set-id
-                           ")")))
-                       metadata-rows)
-                  ",")
-                 " RETURNING id"
-                 ";"))
-
 (define (inferior-packages->translated-package-descriptions-and-synopsis inferior
                                                                          inferior-package)
 
@@ -293,73 +272,12 @@ WHERE packages.id IN (
 
 (prevent-inlining-for-tests inferior-packages->translated-package-descriptions-and-synopsis)
 
-(define (insert-package-synopsis-set conn package-synopsis-ids)
-  (let ((query
-         (string-append
-          "INSERT INTO package_synopsis_sets (synopsis_ids) VALUES "
-          (string-append
-           "('{"
-           (string-join
-            (map number->string
-                 (sort package-synopsis-ids <))
-            ", ")
-           "}')")
-          " RETURNING id")))
-    (match (exec-query conn query)
-      (((id)) id))))
-
-(define (package-synopsis-data->package-synopsis-set-id
-         conn package-synopsis-ids)
-  (let ((package-synopsis-set-id
-         (exec-query
-          conn
-          (string-append
-           "SELECT id FROM package_synopsis_sets"
-           " WHERE synopsis_ids = ARRAY["
-           (string-join (map number->string
-                             (sort package-synopsis-ids <)) ", ")
-           "]"))))
-    (string->number
-     (match package-synopsis-set-id
-       (((id)) id)
-       (()
-        (insert-package-synopsis-set conn package-synopsis-ids))))))
-
-(define (insert-package-description-set conn package-description-ids)
-  (let ((query
-         (string-append
-          "INSERT INTO package_description_sets (description_ids) VALUES "
-          (string-append
-           "('{"
-           (string-join
-            (map number->string
-                 (sort package-description-ids <))
-            ", ")
-           "}')")
-          " RETURNING id")))
-    (match (exec-query conn query)
-      (((id)) id))))
-
-(define (package-description-data->package-description-set-id
-         conn package-description-ids)
-  (let* ((package-description-set-id
-          (exec-query
-           conn
-           (string-append
-             "SELECT id FROM package_description_sets"
-            " WHERE description_ids = ARRAY["
-            (string-join (map number->string
-                              (sort package-description-ids <)) ", ")
-            "]"))))
-    (string->number
-     (match package-description-set-id
-       (((id)) id)
-       (()
-        (insert-package-description-set conn package-description-ids))))))
-
 (define (inferior-packages->package-metadata-ids conn
                                                  package-metadata
                                                  license-set-ids)
+  (define package-metadata-list
+    (vector->list package-metadata))
+
   (insert-missing-data-and-return-all-ids
    conn
    "package_metadata"
@@ -369,68 +287,63 @@ WHERE packages.id IN (
      package_description_set_id
      package_synopsis_set_id)
 
-   (zip
-    (map (match-lambda
-           ((home-page rest ...)
-            (if (string? home-page)
-                home-page
-                NULL)))
-         package-metadata)
-    (with-time-logging "preparing location ids"
-      (map (match-lambda
-             ((_ location rest ...)
-              (if location
-                  (location->location-id
-                   conn
-                   location)
-                  NULL)))
-           package-metadata))
-    license-set-ids
-    (with-time-logging "preparing package description set ids"
-      (map (lambda (package-description-ids)
-             (package-description-data->package-description-set-id
-              conn
-              package-description-ids))
-           (with-time-logging "preparing package description ids"
-             (insert-missing-data-and-return-all-ids
-              conn
-              "package_descriptions"
-              '(locale description)
+   (list->vector
+    (zip
+     (map (match-lambda
+            ((home-page rest ...)
+             (if (string? home-page)
+                 home-page
+                 NULL)))
+          package-metadata-list)
+     (with-time-logging "preparing location ids"
+       (map (match-lambda
+              ((_ location rest ...)
+               (if location
+                   (location->location-id
+                    conn
+                    location)
+                   NULL)))
+            package-metadata-list))
+     (vector->list license-set-ids)
+     (with-time-logging "preparing package description set ids"
+       (map (lambda (package-description-ids)
+              (insert-and-return-id
+               conn
+               "package_description_sets"
+               '(description_ids)
+               (list (sort package-description-ids <))))
+            (with-time-logging "preparing package description ids"
               (map (match-lambda
                      ((_ _ package-description-data _)
-                      (map (match-lambda
-                             ((locale . description)
-                              (list locale description)))
-                           package-description-data)))
-                   package-metadata)
-              #:delete-duplicates? #t
-              #:sets-of-data? #t))))
-    (with-time-logging "preparing package synopsis set ids"
-      (map (lambda (package-synopsis-ids)
-             (package-synopsis-data->package-synopsis-set-id
-              conn
-              package-synopsis-ids))
-           (insert-missing-data-and-return-all-ids
-            conn
-            "package_synopsis"
-            '(locale synopsis)
+                      (insert-missing-data-and-return-all-ids
+                       conn
+                       "package_descriptions"
+                       '(locale description)
+                       (list->vector
+                        (map (match-lambda
+                               ((locale . description)
+                                (list locale description)))
+                             package-description-data)))))
+                   package-metadata-list))))
+     (with-time-logging "preparing package synopsis set ids"
+       (map (lambda (package-synopsis-ids)
+              (insert-and-return-id
+               conn
+               "package_synopsis_sets"
+               '(synopsis_ids)
+               (list (sort package-synopsis-ids <))))
             (map (match-lambda
                    ((_ _ _ package-synopsis-data)
-                    (map (match-lambda
-                           ((locale . synopsis)
-                            (list locale synopsis)))
-                         package-synopsis-data)))
-                 package-metadata)
-            #:delete-duplicates? #t
-            #:sets-of-data? #t))))
-   ;; There can be duplicated entires in package-metadata, for example where
-   ;; you have one package definition which interits from another, and just
-   ;; overrides the version and the source, the package_metadata entries for
-   ;; both definitions will be the same.
-   #:delete-duplicates? #t
-   ;; There is so much package metadata that it's worth creating a temporary
-   ;; table
-   #:use-temporary-table? #t))
+                    (insert-missing-data-and-return-all-ids
+                     conn
+                     "package_synopsis"
+                     '(locale synopsis)
+                     (list->vector
+                      (map (match-lambda
+                             ((locale . synopsis)
+                              (list locale synopsis)))
+                           package-synopsis-data)))))
+                 package-metadata-list)))))))
 
 (define (package-description-and-synopsis-locale-options-guix-revision conn
                                                                        revision-id)
@@ -551,8 +464,8 @@ INNER JOIN (
        OR translated_package_descriptions.locale = 'en_US.UTF-8')
 WHERE package_metadata.id IN ("
          (string-join
-          (map number->string
-               package-metadata-ids) ", ") ")"
+          (map number->string (vector->list package-metadata-ids))
+          ", ") ")"
 "
 ORDER BY package_metadata.id, locale,
          CASE WHEN translated_package_synopsis.locale =

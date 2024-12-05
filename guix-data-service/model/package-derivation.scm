@@ -49,12 +49,13 @@
      derivation-ids))
 
   (if (null? data-4-tuples)
-      '()
+      #()
       (insert-missing-data-and-return-all-ids
        conn
        "package_derivations"
        '(package_id derivation_id system_id target)
-       data-4-tuples)))
+       (list->vector
+        data-4-tuples))))
 
 (define (count-packages-derivations-in-revision conn commit-hash)
   (define query

@@ -17,6 +17,7 @@
 
 (define-module (guix-data-service model lint-checker)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-43)
   #:use-module (ice-9 match)
   #:use-module (squee)
   #:use-module (guix-data-service model utils)
@@ -24,8 +25,7 @@
             lint-warning-count-by-lint-checker-for-revision
             insert-guix-revision-lint-checkers
             lint-checkers-for-revision
-            lint-checker-description-data->lint-checker-description-set-id
-            insert-lint-checker-description-set))
+            lint-checker-description-data->lint-checker-description-set-id))
 
 (define (lint-checkers->lint-checker-ids conn lint-checkers-data)
   (insert-missing-data-and-return-all-ids
@@ -40,48 +40,23 @@
    conn
    "lint_checker_descriptions"
    '(locale description)
-   (map (match-lambda
-          ((locale . description)
-           (list locale description)))
-               descriptions-by-locale)))
-
-(define (insert-lint-checker-description-set conn lint-description-ids)
-  (let ((query
-         (string-append
-          "INSERT INTO lint_checker_description_sets (description_ids) VALUES "
-          (string-append
-           "('{"
-           (string-join
-            (map number->string
-                 (sort lint-description-ids <))
-            ", ")
-           "}')")
-          " RETURNING id")))
-    (match (exec-query conn query)
-      (((id)) id))))
+   (list->vector
+    (map (match-lambda
+           ((locale . description)
+            (list locale description)))
+         descriptions-by-locale))))
 
 (define (lint-checker-description-data->lint-checker-description-set-id
          conn
          descriptions-by-locale)
-  (let* ((lint-checker-description-ids
-          (lint-checker-description-data->lint-checker-description-ids
-           conn
-           descriptions-by-locale))
-         (lint-checker-description-set-id
-          (exec-query
-           conn
-           (string-append
-            "SELECT id FROM lint_checker_description_sets"
-            " WHERE description_ids = ARRAY["
-            (string-join (map number->string
-                              (sort lint-checker-description-ids <)) ", ")
-            "]"))))
-    (string->number
-     (match lint-checker-description-set-id
-       (((id)) id)
-       (()
-        (insert-lint-checker-description-set conn lint-checker-description-ids))))))
-
+  (insert-and-return-id
+   conn
+   "lint_checker_description_sets"
+   '(description_ids)
+   (list
+    (lint-checker-description-data->lint-checker-description-ids
+     conn
+     descriptions-by-locale))))
 
 (define (lint-warning-count-by-lint-checker-for-revision conn commit-hash)
   (define query
@@ -125,7 +100,7 @@ ORDER BY count DESC")
              "(~A, ~A)"
              lint-checker-id
              guix-revision-id))
-          lint-checker-ids)
+          (vector->list lint-checker-ids))
      ", "))))
 
 (define (lint-checkers-for-revision conn commit-hash)

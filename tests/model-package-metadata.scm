@@ -34,21 +34,22 @@
         mock-inferior-package-foo-2))
 
 (define mock-package-metadata
-  (map (lambda (mock-inf-pkg)
-         (list
-          (mock-inferior-package-home-page mock-inf-pkg)
-          (mock-inferior-package-location mock-inf-pkg)
-          `(("en_US.UTF-8" . "Fake synopsis"))
-          `(("en_US.UTF-8" . "Fake description"))))
-       mock-inferior-packages))
+  (list->vector
+   (map (lambda (mock-inf-pkg)
+          (list
+           (mock-inferior-package-home-page mock-inf-pkg)
+           (mock-inferior-package-location mock-inf-pkg)
+           `(("en_US.UTF-8" . "Fake synopsis"))
+           `(("en_US.UTF-8" . "Fake description"))))
+        mock-inferior-packages)))
 
 (define (test-license-set-ids conn)
   (let ((license-id-lists
          (inferior-packages->license-id-lists
           conn
-          '((("License 1"
-              "https://gnu.org/licenses/test-1.html"
-              "https://example.com/why-license-1"))))))
+          '#((("License 1"
+               "https://gnu.org/licenses/test-1.html"
+               "https://example.com/why-license-1"))))))
 
     (inferior-packages->license-set-ids conn license-id-lists)))
 
@@ -73,7 +74,7 @@
                 conn
                 mock-package-metadata
                 (test-license-set-ids conn))
-             ((x) (number? x))))
+             (#(x) (number? x))))
          #:always-rollback? #t))
 
       (with-postgresql-transaction

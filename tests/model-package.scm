@@ -36,9 +36,9 @@
   (let ((license-id-lists
          (inferior-packages->license-id-lists
           conn
-          '((("License 1"
-              "https://gnu.org/licenses/test-1.html"
-              "https://example.com/why-license-1"))))))
+          '#((("License 1"
+               "https://gnu.org/licenses/test-1.html"
+               "https://example.com/why-license-1"))))))
 
     (inferior-packages->license-set-ids conn license-id-lists)))
 
@@ -47,13 +47,14 @@
         mock-inferior-package-foo-2))
 
 (define mock-package-metadata
-  (map (lambda (mock-inf-pkg)
-         (list
-          (mock-inferior-package-home-page mock-inf-pkg)
-          (mock-inferior-package-location mock-inf-pkg)
-          `(("en_US.UTF-8" . "Fake synopsis"))
-          `(("en_US.UTF-8" . "Fake description"))))
-       mock-inferior-packages))
+  (list->vector
+   (map (lambda (mock-inf-pkg)
+          (list
+           (mock-inferior-package-home-page mock-inf-pkg)
+           (mock-inferior-package-location mock-inf-pkg)
+           `(("en_US.UTF-8" . "Fake synopsis"))
+           `(("en_US.UTF-8" . "Fake description"))))
+        mock-inferior-packages)))
 
 (with-mock-inferior-packages
  (lambda ()
@@ -81,11 +82,12 @@
                              (cons "integer" NULL))))
              (match (inferior-packages->package-ids
                      conn
-                     (zip (map mock-inferior-package-name mock-inferior-packages)
-                          (map mock-inferior-package-version mock-inferior-packages)
-                          package-metadata-ids
-                          package-replacement-package-ids))
-               ((x) (number? x))))))
+                     (list->vector
+                      (zip (map mock-inferior-package-name mock-inferior-packages)
+                           (map mock-inferior-package-version mock-inferior-packages)
+                           (vector->list package-metadata-ids)
+                           package-replacement-package-ids)))
+               (#(x) (number? x))))))
        #:always-rollback? #t)
 
       (with-postgresql-transaction
@@ -102,16 +104,18 @@
            (test-equal "inferior-packages->package-ids is idempotent"
              (inferior-packages->package-ids
               conn
-              (zip (map mock-inferior-package-name mock-inferior-packages)
-                   (map mock-inferior-package-version mock-inferior-packages)
-                   package-metadata-ids
-                   package-replacement-package-ids))
+              (list->vector
+               (zip (map mock-inferior-package-name mock-inferior-packages)
+                    (map mock-inferior-package-version mock-inferior-packages)
+                    (vector->list package-metadata-ids)
+                    package-replacement-package-ids)))
              (inferior-packages->package-ids
               conn
-              (zip (map mock-inferior-package-name mock-inferior-packages)
-                   (map mock-inferior-package-version mock-inferior-packages)
-                   package-metadata-ids
-                   package-replacement-package-ids)))))
+              (list->vector
+               (zip (map mock-inferior-package-name mock-inferior-packages)
+                    (map mock-inferior-package-version mock-inferior-packages)
+                    (vector->list package-metadata-ids)
+                    package-replacement-package-ids))))))
        #:always-rollback? #t)))))
 
 (test-end)

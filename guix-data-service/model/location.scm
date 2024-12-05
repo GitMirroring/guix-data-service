@@ -23,11 +23,10 @@
   #:export (location->location-id))
 
 (define (location->location-id conn location)
-  (car
-   (insert-missing-data-and-return-all-ids
-    conn
-    "locations"
-    '(file line column_number)
-    (match location
-      (($ <location> file line column)
-       (list (list file line column)))))))
+  (insert-and-return-id
+   conn
+   "locations"
+   '(file line column_number)
+   (match location
+     (($ <location> file line column)
+      (list file line column)))))

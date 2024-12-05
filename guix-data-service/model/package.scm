@@ -250,23 +250,6 @@ WHERE packages.id IN (
 
   (exec-query conn query (list commit-hash)))
 
-(define (insert-into-package-entries package-entries)
-  (string-append
-   "
-INSERT INTO packages (name, version, package_metadata_id) VALUES "
-   (string-join
-    (map
-     (match-lambda
-       ((name version package_metadata_id)
-        (simple-format #f "('~A', '~A', ~A)"
-                       name
-                       version
-                       package_metadata_id)))
-     package-entries)
-    ",")
-   "
-RETURNING id"))
-
 (define (inferior-packages->package-ids conn package-entries)
   (insert-missing-data-and-return-all-ids
    conn

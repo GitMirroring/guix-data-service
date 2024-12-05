@@ -48,7 +48,7 @@ WHERE git_branch_id = $1 AND
         WHERE revision_id = $2
       )"
       (list (number->string git-branch-id)
-            guix-revision-id)))))
+            (number->string guix-revision-id))))))
 
 (define (insert-guix-revision-package-derivation-entries conn
                                                          git-repository-id
@@ -185,7 +185,7 @@ PARTITION OF package_derivations_by_guix_revision_range FOR VALUES IN ("
      query
      (list git-repository-id
            (number->string git-branch-id)
-           guix-revision-id))))
+           (number->string guix-revision-id)))))
 
 (define (update-package-derivations-table conn
                                           git-repository-id

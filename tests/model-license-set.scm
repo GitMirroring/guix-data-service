@@ -9,15 +9,15 @@
 (test-begin "test-model-license-set")
 
 (define license-data
-  '((("License 1"
-      "https://gnu.org/licenses/test-1.html"
-      "https://example.com/why-license-1"))
-    (("License 1"
-      "https://gnu.org/licenses/test-1.html"
-      #f)
-     ("License 2"
-      #f
-      #f))))
+  '#((("License 1"
+       "https://gnu.org/licenses/test-1.html"
+       "https://example.com/why-license-1"))
+     (("License 1"
+       "https://gnu.org/licenses/test-1.html"
+       #f)
+      ("License 2"
+       #f
+       #f))))
 
 (with-postgresql-connection
  "test-model-license-set"
