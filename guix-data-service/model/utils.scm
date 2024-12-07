@@ -277,22 +277,20 @@ JOIN (VALUES "
   (define query
     (string-append
      "
-INSERT INTO " table-name " (\n"
-(string-join field-strings ",\n")
-") VALUES "
-(string-join
- (map (lambda (field-values)
-        (string-append
-         "("
-         (string-join
-          (map (lambda (value)
-                 (value->sql value))
-               field-values)
-          ", ")
-         ")"))
-      data)
- ", ")
-" ON CONFLICT DO NOTHING
+INSERT INTO " table-name " (" (string-join field-strings ", ") ") VALUES
+" (string-join
+   (map (lambda (field-values)
+          (string-append
+           "("
+           (string-join
+            (map (lambda (value)
+                   (value->sql value))
+                 field-values)
+            ", ")
+           ")"))
+        data)
+   ", ") "
+ON CONFLICT DO NOTHING
 RETURNING id"))
 
   (if (null? data)
@@ -428,7 +426,7 @@ WHERE "
   (define insert
     (string-append
      "
-INSERT INTO " table-name " (\n" (string-join field-strings ",\n") ")
+INSERT INTO " table-name " (" (string-join field-strings ", ") ")
 VALUES (" (string-join
            (map (lambda (i)
                   (simple-format #f "$~A" i))
