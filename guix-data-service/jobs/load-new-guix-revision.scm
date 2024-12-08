@@ -1865,6 +1865,11 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
     (make-resource-pool
      (lambda ()
        (with-time-logging
+           "waiting for guix-revision-id"
+         ;; This uses the transaction lock, so wait until the transaction has
+         ;; committed
+         (fibers-force guix-revision-id-promise))
+       (with-time-logging
            "acquiring advisory transaction lock: load-new-guix-revision-inserts"
          ;; Wait until this is the only transaction inserting data, to
          ;; avoid any concurrency issues
