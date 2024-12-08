@@ -723,7 +723,7 @@
                                     (or hash-algorithm ""))
                     "\""
                     ","
-                    "\"" ,hash "\""
+                    "\"" ,(or hash "") "\""
                     ")"
                     ,@(if (eq? count-down 0)
                           '()
