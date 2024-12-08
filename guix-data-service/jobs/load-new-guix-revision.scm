@@ -1870,7 +1870,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
          ;; committed
          (fibers-force guix-revision-id-promise))
        (with-time-logging
-           "acquiring advisory transaction lock: load-new-guix-revision-inserts"
+           "extract information, acquiring advisory transaction lock: load-new-guix-revision-inserts"
          ;; Wait until this is the only transaction inserting data, to
          ;; avoid any concurrency issues
          (obtain-advisory-transaction-lock db-conn
@@ -2208,7 +2208,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
       (lambda (channel-instances-conn)
 
         (with-time-logging
-            "acquiring advisory transaction lock: load-new-guix-revision-inserts"
+            "channel instances, acquiring advisory transaction lock: load-new-guix-revision-inserts"
           ;; Wait until this is the only transaction inserting data, to avoid
           ;; any concurrency issues
           (obtain-advisory-transaction-lock channel-instances-conn
