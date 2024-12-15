@@ -18,6 +18,8 @@
 (define-module (guix-data-service web build controller)
   #:use-module (srfi srfi-1)
   #:use-module (ice-9 match)
+  #:use-module (knots parallelism)
+  #:use-module (knots resource-pool)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service web render)
@@ -41,7 +43,7 @@
 
 (define parse-build-server
   (lambda (v)
-    (letpar& ((build-servers
+    (fibers-let ((build-servers
                (call-with-resource-from-pool (connection-pool)
                  select-build-servers)))
       (or (any (match-lambda
@@ -88,7 +90,7 @@
                              '()))
         (let ((system (assq-ref parsed-query-parameters 'system))
               (target (assq-ref parsed-query-parameters 'target)))
-          (letpar& ((build-server-options
+          (fibers-let ((build-server-options
                      (with-resource-from-pool (connection-pool) conn
                        (map (match-lambda
                               ((id url lookup-all-derivations

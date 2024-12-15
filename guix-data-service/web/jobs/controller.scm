@@ -17,6 +17,8 @@
 
 (define-module (guix-data-service web jobs controller)
   #:use-module (ice-9 match)
+  #:use-module (knots parallelism)
+  #:use-module (knots resource-pool)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service web render)
@@ -74,7 +76,7 @@
 (define (render-jobs mime-types query-parameters)
   (define limit-results (assq-ref query-parameters 'limit_results))
 
-  (letpar& ((jobs
+  (fibers-let ((jobs
              (with-resource-from-pool (connection-pool) conn
                (select-jobs-and-events
                 conn

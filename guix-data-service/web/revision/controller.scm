@@ -24,6 +24,8 @@
   #:use-module (texinfo html)
   #:use-module (texinfo plain-text)
   #:use-module (json)
+  #:use-module (knots parallelism)
+  #:use-module (knots resource-pool)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service web render)
@@ -84,7 +86,7 @@
                       status))))
 
 (define (parse-build-server v)
-  (letpar& ((build-servers
+  (fibers-let ((build-servers
              (call-with-resource-from-pool (connection-pool)
                select-build-servers)))
     (or (any (match-lambda
@@ -395,7 +397,7 @@
       `((unknown_commit . ,commit-hash))
       #:code 404))
     (else
-     (letpar& ((job
+     (fibers-let ((job
                 (with-resource-from-pool (connection-pool) conn
                   (select-job-for-commit conn commit-hash)))
                (git-repositories-and-branches
@@ -423,7 +425,7 @@
       `((unknown_commit . ,commit-hash))
       #:code 404))
     (else
-     (letpar& ((job
+     (fibers-let ((job
                 (with-resource-from-pool (connection-pool) conn
                   (select-job-for-commit conn commit-hash)))
                (git-repositories-and-branches
@@ -448,7 +450,7 @@
                                (header-text
                                 `("Revision " (samp ,commit-hash)))
                                (max-age cache-control-default-max-age))
-  (letpar& ((packages-count
+  (fibers-let ((packages-count
              (with-resource-from-pool (connection-pool) conn
                (count-packages-in-revision conn commit-hash)))
             (git-repositories-and-branches
@@ -514,7 +516,7 @@
                                         `("Revision " (samp ,commit-hash)))
                                        (header-link
                                         (string-append "/revision/" commit-hash)))
-  (letpar& ((system-tests
+  (fibers-let ((system-tests
              (with-resource-from-pool (connection-pool) conn
                (select-system-tests-for-guix-revision
                 conn
@@ -542,7 +544,7 @@
                      (builds . ,(list->vector builds)))))
                 system-tests))))))
       (else
-       (letpar& ((git-repositories
+       (fibers-let ((git-repositories
                   (with-resource-from-pool (connection-pool) conn
                     (git-repositories-containing-commit conn
                                                         commit-hash)))
@@ -568,7 +570,7 @@
                                             (header-link
                                              (string-append "/revision/"
                                                             commit-hash)))
-  (letpar& ((channel-instances
+  (fibers-let ((channel-instances
              (with-resource-from-pool (connection-pool) conn
                (select-channel-instances-for-guix-revision conn commit-hash))))
     (case (most-appropriate-mime-type
@@ -596,7 +598,7 @@
 (define* (render-revision-package-substitute-availability mime-types
                                                           commit-hash
                                                           #:key path-base)
-  (letpar& ((substitute-availability
+  (fibers-let ((substitute-availability
              (with-resource-from-pool (connection-pool) conn
                (select-package-output-availability-for-revision conn
                                                                 commit-hash)))
@@ -610,7 +612,7 @@
       ((application/json)
        (render-json
         `((commit . ,commit-hash)
-          (substitute_servers
+          (xsubstitute_servers
            . ,(list->vector
                (map (match-lambda
                       ((build-server-id . data)
@@ -642,7 +644,7 @@
                                                  (header-link
                                                   (string-append "/revision/"
                                                                  commit-hash)))
-  (letpar& ((output-consistency
+  (fibers-let ((output-consistency
              (with-resource-from-pool (connection-pool) conn
                (select-output-consistency-for-revision conn commit-hash))))
     (case (most-appropriate-mime-type
@@ -676,7 +678,7 @@
           #:sxml (view-revision-news commit-hash
                                      query-parameters
                                      '()))))
-      (letpar& ((news-entries
+      (fibers-let ((news-entries
                  (with-resource-from-pool (connection-pool) conn
                    (select-channel-news-entries-contained-in-guix-revision
                     conn
@@ -735,7 +737,7 @@
                                99999)) ; TODO There shouldn't be a limit
             (fields (assq-ref query-parameters 'field))
             (locale (assq-ref query-parameters 'locale)))
-        (letpar&
+        (fibers-let
             ((packages
               (with-resource-from-pool (connection-pool) conn
                 (if search-query
@@ -832,7 +834,7 @@
                                                               "/revision/" commit-hash))
                                                             (header-text
                                                              `("Revision " (samp ,commit-hash))))
-  (letpar& ((package-synopsis-counts
+  (fibers-let ((package-synopsis-counts
              (with-resource-from-pool (connection-pool) conn
                (synopsis-counts-by-locale conn
                                           (commit->revision-id
@@ -872,7 +874,7 @@
                                   (header-link
                                    (string-append
                                     "/revision/" commit-hash)))
-  (letpar& ((package-versions
+  (fibers-let ((package-versions
              (with-resource-from-pool (connection-pool) conn
                (select-package-versions-for-revision conn
                                                      commit-hash
@@ -929,7 +931,7 @@
 
   (define has-replacement? (assq-ref query-parameters 'has_replacement))
 
-  (letpar& ((metadata
+  (fibers-let ((metadata
              (with-resource-from-pool (connection-pool) conn
                (select-package-metadata-by-revision-name-and-version
                 conn
@@ -1041,7 +1043,7 @@
          (render-json
           `((error . "invalid query"))))
         (else
-         (letpar& ((systems
+         (fibers-let ((systems
                     (call-with-resource-from-pool (connection-pool)
                       list-systems))
                    (targets
@@ -1067,7 +1069,7 @@
              (assq-ref query-parameters 'search_query))
             (fields
              (assq-ref query-parameters 'field)))
-        (letpar&
+        (fibers-let
             ((derivations
               (if search-query
                   (with-resource-from-pool (connection-pool) conn
@@ -1090,7 +1092,7 @@
                      #:after-name (assq-ref query-parameters 'after_name)
                      #:include-builds? (member "builds" fields)))
                   (concatenate!
-                   (par-map&
+                   (fibers-map
                     (lambda (system)
                       (with-resource-from-pool (connection-pool) conn
                         (select-package-derivations-in-revision
@@ -1149,7 +1151,7 @@
                                         derivations))))
                 #:stream? #t))
               (else
-               (letpar& ((systems
+               (fibers-let ((systems
                           (call-with-resource-from-pool (connection-pool)
                             list-systems))
                          (targets
@@ -1187,7 +1189,7 @@
          (render-json
           `((error . "invalid query"))))
         (else
-         (letpar& ((systems
+         (fibers-let ((systems
                     (call-with-resource-from-pool (connection-pool)
                       list-systems))
                    (targets
@@ -1213,7 +1215,7 @@
              (assq-ref query-parameters 'search_query))
             (fields
              (assq-ref query-parameters 'field)))
-        (letpar&
+        (fibers-let
             ((derivations
               (with-resource-from-pool (connection-pool) conn
                 (select-fixed-output-package-derivations-in-revision
@@ -1242,7 +1244,7 @@
                (render-json
                 `((derivations . ,(list->vector derivations)))))
               (else
-               (letpar& ((systems
+               (fibers-let ((systems
                           (call-with-resource-from-pool (connection-pool)
                             list-systems))
                          (targets
@@ -1284,7 +1286,7 @@
          (render-json
           `((error . "invalid query"))))
         (else
-         (letpar& ((systems
+         (fibers-let ((systems
                     (call-with-resource-from-pool (connection-pool)
                       list-systems))
                    (targets
@@ -1308,7 +1310,7 @@
              (assq-ref query-parameters 'all_results))
             (fields
              (assq-ref query-parameters 'field)))
-        (letpar&
+        (fibers-let
             ((derivation-outputs
               (with-resource-from-pool (connection-pool) conn
                 (select-derivation-outputs-in-revision
@@ -1390,7 +1392,7 @@
                                          "not-matching")))))))
                             derivation-outputs))))))
               (else
-               (letpar& ((systems
+               (fibers-let ((systems
                           (call-with-resource-from-pool (connection-pool)
                             list-systems))
                          (targets
@@ -1419,7 +1421,7 @@
                                  (header-link
                                   (string-append "/revision/" commit-hash)))
   (if (any-invalid-query-parameters? query-parameters)
-      (letpar& ((systems
+      (fibers-let ((systems
                  (call-with-resource-from-pool (connection-pool)
                    list-systems))
                 (targets
@@ -1437,7 +1439,7 @@
                                '())))
       (let ((system (assq-ref query-parameters 'system))
             (target (assq-ref query-parameters 'target)))
-        (letpar& ((systems
+        (fibers-let ((systems
                    (call-with-resource-from-pool (connection-pool)
                      list-systems))
                   (targets
@@ -1492,7 +1494,7 @@
                                          (header-link
                                           (string-append "/revision/" commit-hash)))
   (if (any-invalid-query-parameters? query-parameters)
-      (letpar& ((systems
+      (fibers-let ((systems
                  (call-with-resource-from-pool (connection-pool)
                    list-systems))
                 (targets
@@ -1509,7 +1511,7 @@
                                        '())))
       (let ((system (assq-ref query-parameters 'system))
             (target (assq-ref query-parameters 'target)))
-        (letpar& ((systems
+        (fibers-let ((systems
                    (call-with-resource-from-pool (connection-pool)
                      list-systems))
                   (targets
@@ -1592,7 +1594,7 @@
             (linters (assq-ref query-parameters 'linter))
             (message-query (assq-ref query-parameters 'message_query))
             (fields (assq-ref query-parameters 'field)))
-        (letpar&
+        (fibers-let
             ((git-repositories
               (with-resource-from-pool (connection-pool) conn
                 (git-repositories-containing-commit conn

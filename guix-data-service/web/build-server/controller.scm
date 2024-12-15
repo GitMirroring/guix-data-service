@@ -22,6 +22,7 @@
   #:use-module (json)
   #:use-module (squee)
   #:use-module (fibers)
+  #:use-module (knots resource-pool)
   #:use-module (prometheus)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)

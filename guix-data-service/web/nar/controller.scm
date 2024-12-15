@@ -27,6 +27,8 @@
   #:use-module (web uri)
   #:use-module (web request)
   #:use-module (web response)
+  #:use-module (knots parallelism)
+  #:use-module (knots resource-pool)
   #:use-module (guix pki)
   #:use-module (guix base32)
   #:use-module (guix base64)
@@ -155,7 +157,7 @@
                    #:code 200
                    #:headers '((content-type . (application/x-narinfo))))
                   (let ((derivation-file-name (second derivation)))
-                    (letpar&
+                    (fibers-let
                         ((derivation-text
                           (with-resource-from-pool (reserved-connection-pool) conn
                             (select-serialized-derivation-by-file-name

@@ -19,6 +19,8 @@
   #:use-module (ice-9 match)
   #:use-module (web uri)
   #:use-module (web request)
+  #:use-module (knots parallelism)
+  #:use-module (knots resource-pool)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service web render)
@@ -47,7 +49,7 @@
 
   (match method-and-path-components
     (('GET "repositories")
-     (letpar& ((git-repositories
+     (fibers-let ((git-repositories
                 (call-with-resource-from-pool (connection-pool)
                   all-git-repositories)))
        (case (most-appropriate-mime-type
@@ -71,7 +73,7 @@
      (match (with-resource-from-pool (connection-pool) conn
               (select-git-repository conn id))
        ((label url cgit-url-base fetch-with-authentication? poll-interval)
-        (letpar& ((branches
+        (fibers-let ((branches
                    (with-resource-from-pool (connection-pool) conn
                      (all-branches-with-most-recent-commit
                       conn
@@ -119,7 +121,7 @@
              `((after_date     ,parse-datetime)
                (before_date    ,parse-datetime)
                (limit_results  ,parse-result-limit #:default 100)))))
-       (letpar& ((revisions
+       (fibers-let ((revisions
                   (with-resource-from-pool (connection-pool) conn
                     (most-recent-commits-for-branch
                      conn
@@ -160,7 +162,7 @@
                              parsed-query-parameters
                              revisions)))))))))
     (('GET "repository" repository-id "branch" branch-name "package" package-name)
-     (letpar& ((package-versions
+     (fibers-let ((package-versions
                 (with-resource-from-pool (connection-pool) conn
                   (package-versions-for-branch conn
                                                (string->number repository-id)
@@ -211,7 +213,7 @@
             (parse-query-parameters
              request
              `((system ,parse-system #:default "x86_64-linux")))))
-       (letpar& ((system-test-history
+       (fibers-let ((system-test-history
                   (with-resource-from-pool (connection-pool) conn
                     (system-test-derivations-for-branch
                      conn
@@ -256,7 +258,7 @@
                      valid-systems
                      system-test-history)))))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -273,7 +275,7 @@
                                       repository-id
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision" "packages")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -313,7 +315,7 @@
                                       repository-id
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision" "package-derivations")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -422,7 +424,7 @@
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name
            "latest-processed-revision" "system-tests")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -440,7 +442,7 @@
                                       repository-id
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision" "package-reproducibility")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -462,7 +464,7 @@
                                       repository-id
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision" "package-substitute-availability")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -476,7 +478,7 @@
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision"
            "lint-warnings")
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -510,7 +512,7 @@
                                       repository-id
                                       branch-name))))
     (('GET "repository" repository-id "branch" branch-name "latest-processed-revision" "package" name version)
-     (letpar& ((commit-hash
+     (fibers-let ((commit-hash
                 (with-resource-from-pool (connection-pool) conn
                   (latest-processed-commit-for-branch conn
                                                       repository-id
@@ -583,7 +585,7 @@
            (assq-ref parsed-query-parameters 'system))
           (target
            (assq-ref parsed-query-parameters 'target)))
-      (letpar&
+      (fibers-let
           ((package-derivations
             (with-resource-from-pool (connection-pool) conn
               (package-derivations-for-branch conn
@@ -620,7 +622,7 @@
                                           . ,(list->vector builds)))))
                                     package-derivations))))))
           (else
-           (letpar& ((systems
+           (fibers-let ((systems
                       (call-with-resource-from-pool (connection-pool)
                         list-systems))
                      (targets
@@ -657,7 +659,7 @@
            (assq-ref parsed-query-parameters 'target))
           (output-name
            (assq-ref parsed-query-parameters 'output)))
-      (letpar&
+      (fibers-let
           ((package-outputs
             (with-resource-from-pool (connection-pool) conn
               (package-outputs-for-branch conn
@@ -695,7 +697,7 @@
                                           . ,(list->vector builds)))))
                                     package-outputs))))))
           (else
-           (letpar& ((systems
+           (fibers-let ((systems
                       (call-with-resource-from-pool (connection-pool)
                         list-systems))
                      (targets

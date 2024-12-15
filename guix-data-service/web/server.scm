@@ -30,6 +30,8 @@
   #:use-module (fibers channels)
   #:use-module (fibers scheduler)
   #:use-module (fibers conditions)
+  #:use-module (knots web-server)
+  #:use-module (knots resource-pool)
   #:use-module ((guix build syscalls)
                 #:select (set-thread-name))
   #:use-module (prometheus)
@@ -246,7 +248,7 @@ port. Also, the port used can be changed by passing the --port option.\n"
                          (make-counter-metric registry
                                               "resource_pool_checkout_timeouts_total"
                                               #:labels '(pool_name))))
-                    (%resource-pool-timeout-handler
+                    (resource-pool-default-timeout-handler
                      (lambda (pool proc timeout)
                        (let ((pool-name
                               (cond
@@ -269,11 +271,12 @@ port. Also, the port used can be changed by passing the --port option.\n"
                    request-scheduler)
 
                   (let ((render-metrics (make-render-metrics registry)))
-                    (run-server/patched
-                     (lambda (request body)
+                    (run-knots-web-server
+                     (lambda (request)
                        (metric-increment requests-metric)
 
-                       (let ((reply (make-channel)))
+                       (let ((body (read-request-body request))
+                             (reply (make-channel)))
                          (spawn-fiber
                           (lambda ()
                             (call-with-values
