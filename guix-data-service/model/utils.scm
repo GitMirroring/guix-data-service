@@ -34,6 +34,7 @@
             group-to-alist/vector
             insert-missing-data-and-return-all-ids
             insert-missing-data
+            update-or-insert
             bulk-select
             insert-and-return-id
             prepare-insert-and-return-id))
@@ -188,7 +189,7 @@ WHERE table_name = $1"
     ((? number? n)
      (number->string n))
     ((? boolean? b)
-     (if b "TRUE" "FALSE"))
+     (if b "t" "f"))
     ((? vector? v)
      (string-append
       "{" (string-join (map value->sql-literal (vector->list v)) ",") "}"))
@@ -394,6 +395,116 @@ RETURNING id"))
      missing-data-indexes)
 
     (values result new-ids)))
+
+(define* (update-or-insert conn
+                           table-name
+                           fields
+                           field-vals
+                           #:key (id-fields '(id)))
+  (define id-field-strings
+    (map symbol->string id-fields))
+
+  (define id-field-values
+    (map (lambda (id-field)
+           (any (lambda (field val)
+                  (if (eq? field id-field)
+                      (value->sql-literal val)
+                      #f))
+                fields
+                field-vals))
+         id-fields))
+
+  (define field-strings
+    (map symbol->string fields))
+
+  (define select
+    (string-append
+     "
+SELECT " (string-join field-strings ", ") " FROM " table-name "
+WHERE "
+(string-join
+ (filter-map
+  (lambda (i field)
+    (simple-format #f "(~A = $~A)" field i))
+  (iota (length id-fields) 1)
+  id-field-strings)
+ " AND\n  ")
+";"))
+
+  (define insert
+    (string-append
+     "
+INSERT INTO " table-name " (" (string-join field-strings ", ") ")
+VALUES (" (string-join
+           (map (lambda (i)
+                  (simple-format #f "$~A" i))
+                (iota (length fields) 1))
+           ", ") ")
+ON CONFLICT DO NOTHING
+RETURNING " (string-join id-field-strings ", ") ";"))
+
+  (define (update fields-to-update)
+    (define update-field-strings
+      (map symbol->string fields-to-update))
+
+    (string-append
+     "
+UPDATE " table-name "
+SET " (string-join
+       (map (lambda (field i)
+              (simple-format #f "~A = $~A" field i))
+            update-field-strings
+            (iota (length update-field-strings) 1))
+       ", ") "
+WHERE "
+(string-join
+ (filter-map
+  (lambda (i field)
+    (simple-format #f "(~A = $~A)" field i))
+  (iota (length id-fields) (+ 1 (length fields-to-update)))
+  id-field-strings)
+ " AND\n  ")))
+
+  (let ((sql-field-values
+         (map value->sql-literal field-vals)))
+    (match (exec-query
+            conn
+            select
+            id-field-values)
+      ((db-field-values)
+       (let* ((normalised-field-values
+               (map value->sql-literal
+                    db-field-values))
+              (fields-to-update
+               (filter-map
+                (lambda (field db-val target-val)
+                  ;; TODO This might incorrectly detect differences
+                  (if (equal? db-val target-val)
+                      #f
+                      field))
+                fields
+                normalised-field-values
+                sql-field-values))
+              (update-field-values
+               (filter-map
+                (lambda (field val)
+                  (if (memq field fields-to-update)
+                      val
+                      #f))
+                fields
+                sql-field-values)))
+         (unless (null? fields-to-update)
+           (exec-query
+            conn
+            (update fields-to-update)
+            (append update-field-values
+                    id-field-values)))))
+      (()
+       (exec-query
+        conn
+        insert
+        sql-field-values))))
+  *unspecified*)
 
 (define* (insert-and-return-id conn
                                table-name
