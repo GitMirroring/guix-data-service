@@ -612,7 +612,7 @@
       ((application/json)
        (render-json
         `((commit . ,commit-hash)
-          (xsubstitute_servers
+          (substitute_servers
            . ,(list->vector
                (map (match-lambda
                       ((build-server-id . data)
