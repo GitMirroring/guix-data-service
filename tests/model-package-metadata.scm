@@ -49,6 +49,9 @@
           conn
           '#((("License 1"
                "https://gnu.org/licenses/test-1.html"
+               "https://example.com/why-license-1"))
+             (("License 1"
+               "https://gnu.org/licenses/test-1.html"
                "https://example.com/why-license-1"))))))
 
     (inferior-packages->license-set-ids conn license-id-lists)))
@@ -74,7 +77,8 @@
                 conn
                 mock-package-metadata
                 (test-license-set-ids conn))
-             (#(x) (number? x))))
+             (#(x y) (and (number? x)
+                          (number? y)))))
          #:always-rollback? #t))
 
       (with-postgresql-transaction
