@@ -24,7 +24,8 @@
   #:use-module (squee)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service utils)
-  #:export (quote-string
+  #:export (string-delete-null
+            quote-string
             value->quoted-string-or-null
             non-empty-string-or-false
             parse-postgresql-array-string
@@ -38,6 +39,12 @@
             bulk-select
             insert-and-return-id
             prepare-insert-and-return-id))
+
+(define (char-null? c)
+  (char=? c #\null))
+
+(define (string-delete-null s)
+  (string-delete char-null? s))
 
 (define (quote-string s)
   (string-append "$STR$" s "$STR$"))

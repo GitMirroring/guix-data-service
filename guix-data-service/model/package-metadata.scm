@@ -322,7 +322,12 @@ WHERE packages.id IN (
                        (list->vector
                         (map (match-lambda
                                ((locale . description)
-                                (list locale description)))
+                                (list locale
+                                      ;; \u0000 has appeared in package
+                                      ;; descriptions (#71968), so strip it
+                                      ;; out here to avoid PostgreSQL throwing
+                                      ;; an error
+                                      (string-delete-null description))))
                              package-description-data)))))
                    package-metadata-list))))
      (with-time-logging "preparing package synopsis set ids"
