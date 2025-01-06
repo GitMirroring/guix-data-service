@@ -745,7 +745,7 @@
             ((method path-components ...)
              (simple-format
               (current-error-port)
-              "error: when processing: /~A ~A\n  ~A ~A\n"
+              "error: when processing: ~A /~A\n  ~A ~A\n"
               method (string-join path-components "/")
               key args)))
 
