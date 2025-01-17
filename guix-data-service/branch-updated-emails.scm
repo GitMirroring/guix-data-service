@@ -59,12 +59,10 @@
                  conn
                  git-repository-id)))
             (let ((excluded-branch?
-                   (branch-in-list? excluded-branches branch-name))
-                  (included-branch?
-                   (branch-in-list? included-branches branch-name)))
+                   (branch-in-list? excluded-branches branch-name)))
               (when (and (not excluded-branch?)
-                         (or (null? included-branches)
-                             included-branch?))
+                         (or (NULL? included-branches)
+                             (branch-in-list? included-branches branch-name)))
                 (if (string=? commit-all-zeros x-git-newrev)
                     (insert-git-commit-entry conn
                                              (or (git-branch-for-repository-and-name

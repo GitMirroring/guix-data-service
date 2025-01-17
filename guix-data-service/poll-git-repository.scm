@@ -182,12 +182,10 @@
                   (filter
                    (lambda (branch-name)
                      (let ((excluded-branch?
-                            (branch-in-list? excluded-branches branch-name))
-                           (included-branch?
-                            (branch-in-list? included-branches branch-name)))
+                            (branch-in-list? excluded-branches branch-name)))
                        (and (not excluded-branch?)
-                            (or (null? included-branches)
-                                included-branch?))))
+                            (or (NULL? included-branches)
+                                (branch-in-list? included-branches branch-name)))))
                    (delete-duplicates!
                     (append!
                      (map car repository-branches)

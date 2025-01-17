@@ -139,7 +139,7 @@ WHERE id = $1"
            item))
      lst))
 
-  (match (exec-query
+  (match (exec-query-with-null-handling
           conn
           "
 SELECT included_branches, excluded_branches
@@ -147,13 +147,11 @@ FROM git_repositories WHERE id = $1"
           (list (number->string id)))
     (((included_branches excluded_branches))
      (values
-      (if (or (eq? #f included_branches)
-              (string-null? included_branches))
-          '()
+      (if (NULL? included_branches)
+          included_branches
           (make-regexes
            (parse-postgresql-array-string included_branches)))
-      (if (or (eq? excluded_branches #f)
-              (string-null? excluded_branches))
+      (if (NULL? excluded_branches)
           '()
           (make-regexes
            (parse-postgresql-array-string excluded_branches)))))))
