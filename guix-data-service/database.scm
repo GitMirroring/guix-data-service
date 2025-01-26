@@ -306,7 +306,7 @@
         (lambda (col-i)
           (let ((val (result-get-value result-ptr row-i col-i)))
             (cond
-             ((eq? #f val) '())
+             ((eq? #f val) NULL)
              ((string-null? val)
               (if (eq? 1 (%PQgetisnull
                           (squee/unwrap-result-ptr result-ptr) row-i col-i))
