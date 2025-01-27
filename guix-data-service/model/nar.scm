@@ -375,7 +375,7 @@ ORDER BY COUNT(*) DESC")
                  (match status
                    ("t" 'matching)
                    ("f" 'not-matching)
-                   (() 'unknown))
+                   ((? NULL? x) 'unknown))
                  (string->number count))))
         (exec-query-with-null-handling conn query (list revision-commit)))))
 
