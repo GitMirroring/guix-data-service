@@ -720,59 +720,9 @@
       #:sxml (server-starting-up-page)
       #:code 503)))
 
-  (with-exception-handler
-      (lambda (exn)
-        (when (resource-pool-timeout-error? exn)
-          (spawn-fiber
-           (lambda ()
-             (let* ((pool (resource-pool-timeout-error-pool exn))
-                    (stats (resource-pool-stats pool)))
-               (simple-format (current-error-port)
-                              "resource pool timeout error: ~A, ~A\n"
-                              pool
-                              stats)))))
-
-        (case (most-appropriate-mime-type
-               mime-types
-               '(text/html application/json))
-          ((application/json)
-           (render-json `((error . ,(if (%show-error-details)
-                                        (simple-format #f "~A" exn)
-                                        #f)))
-                        #:code 500))
-          (else
-           (render-html #:sxml (error-page
-                                (if (%show-error-details)
-                                    exn
-                                    #f))
-                        #:code 500))))
-    (lambda ()
-      (with-throw-handler #t
-        (if startup-completed?
-            running-controller-thunk
-            startup-controller-thunk)
-        (lambda (key . args)
-          (match method-and-path-components
-            ((method path-components ...)
-             (simple-format
-              (current-error-port)
-              "error: when processing: ~A /~A\n  ~A ~A\n"
-              method (string-join path-components "/")
-              key args)))
-
-          (let* ((stack (make-stack #t 4))
-                 (backtrace
-                  (call-with-output-string
-                    (lambda (port)
-                      (display "\nBacktrace:\n" port)
-                      (display-backtrace stack port)
-                      (newline port)
-                      (newline port)))))
-            (display
-             backtrace
-             (current-error-port))))))
-    #:unwind? #t))
-
+  (if startup-completed?
+      (running-controller-thunk)
+      (startup-controller-thunk)))
 
 (define* (base-controller request method-and-path-components
                           startup-completed?)
