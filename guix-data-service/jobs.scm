@@ -144,6 +144,8 @@ WHERE load_new_guix_revision_jobs.id = $1"
                        skip-system-tests?
                        extra-inferior-environment-variables
                        per-job-parallelism
+                       ignore-systems
+                       ignore-targets
                        (free-space-requirement
                         (* 2 (expt 2 30)))) ; 2G
   (define (fetch-new-jobs)
@@ -173,7 +175,15 @@ WHERE load_new_guix_revision_jobs.id = $1"
                 extra-inferior-environment-variables)
          ,@(if per-job-parallelism
                (list (simple-format #f "--parallelism=~A" per-job-parallelism))
-               '()))
+               '())
+         ,@(if (null? ignore-systems)
+               '()
+               (list (simple-format #f "--ignore-systems=~A"
+                                    (string-join ignore-systems ","))))
+         ,@(if (null? ignore-targets)
+               '()
+               (list (simple-format #f "--ignore-targets=~A"
+                                    (string-join ignore-targets ",")))))
        #:output log-port
        #:error log-port)))
 

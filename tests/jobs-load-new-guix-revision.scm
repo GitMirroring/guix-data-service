@@ -46,7 +46,7 @@
         ((guix-data-service jobs load-new-guix-revision)
          channel->source-and-derivations-by-system
          (lambda* (conn channel fetch-with-authentication?
-                        #:key parallelism)
+                        #:key parallelism ignore-systems)
            (values
             "/gnu/store/guix"
             '(("x86_64-linux"

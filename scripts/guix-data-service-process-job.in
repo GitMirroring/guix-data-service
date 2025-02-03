@@ -56,10 +56,22 @@
                 (lambda (opt name arg result)
                   (alist-cons 'inferior-environment-variable
                               (string-split arg #\=)
+                              result)))
+        (option '("ignore-systems") #t #f
+                (lambda (opt name arg result)
+                  (alist-cons 'ignore-systems
+                              (string-split arg #\,)
+                              result)))
+        (option '("ignore-targets") #t #f
+                (lambda (opt name arg result)
+                  (alist-cons 'ignore-targets
+                              (string-split arg #\,)
                               result)))))
 
 (define %default-options
-  '((parallelism . 1)))
+  '((parallelism . 1)
+    (ignore-systems . ())
+    (ignore-targets . ())))
 
 (define (parse-options args)
   (args-fold
@@ -91,6 +103,8 @@
                (cons key val))
               (_ #f))
             opts)
+           #:ignore-systems (assq-ref opts 'ignore-systems)
+           #:ignore-targets (assq-ref opts 'ignore-targets)
            #:parallelism (assq-ref opts 'parallelism)))
         #:hz 0
         #:parallelism 1)))))
