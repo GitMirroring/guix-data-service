@@ -262,16 +262,12 @@ port. Also, the port used can be changed by passing the --port option.\n"
                                              pool
                                              stats)))))
 
+                       ;; Use the error output from the default exception handler
+                       (default-exception-handler exn request)
+
                        (let ((path-components
                               mime-types
                               (request->path-components-and-mime-type request)))
-                         (simple-format
-                          (current-error-port)
-                          "error: when processing: ~A /~A\n  ~A\n"
-                          (request-method request)
-                          (string-join path-components "/")
-                          exn)
-
                          (case (most-appropriate-mime-type
                                 mime-types
                                 '(text/html application/json))
