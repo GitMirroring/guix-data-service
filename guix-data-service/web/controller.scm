@@ -814,9 +814,7 @@
      (('GET "builds")
       (delegate-to build-controller))
      (('GET "metrics")
-      (parameterize
-          ((resource-pool-default-timeout 6))
-        (render-metrics)))
+      (render-metrics))
      (('GET "revision" args ...)
       (delegate-to revision-controller))
      (('GET "repositories")

@@ -125,25 +125,23 @@
   (define (spawn-fiber-for-handler handler)
     (spawn-fiber
      (lambda ()
-       (parameterize
-           ((resource-pool-retry-checkout-timeout (* 60 60 6)))
-         (call-with-resource-from-pool (background-connection-pool)
-           (lambda (conn)
-             (with-exception-handler
-                 (lambda (exn)
-                   (simple-format
-                    (current-error-port)
-                    "exception in build event handler: ~A\n"
-                    exn))
-               (lambda ()
-                 (with-throw-handler #t
-                   (lambda ()
-                     (handler conn))
-                   (lambda _
-                     (display (backtrace) (current-error-port))
-                     (display "\n" (current-error-port)))))
-               #:unwind? #t))
-           #:timeout #f)))))
+       (call-with-resource-from-pool (background-connection-pool)
+         (lambda (conn)
+           (with-exception-handler
+               (lambda (exn)
+                 (simple-format
+                  (current-error-port)
+                  "exception in build event handler: ~A\n"
+                  exn))
+             (lambda ()
+               (with-throw-handler #t
+                 (lambda ()
+                   (handler conn))
+                 (lambda _
+                   (display (backtrace) (current-error-port))
+                   (display "\n" (current-error-port)))))
+             #:unwind? #t))
+         #:timeout #f))))
 
   (define (with-build-ids-for-status data
                                      build-ids

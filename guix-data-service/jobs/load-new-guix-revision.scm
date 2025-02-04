@@ -1905,8 +1905,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                                            'load-new-guix-revision-inserts))
        db-conn)
      1
-     #:name "postgres"
-     #:min-size 0))
+     #:name "postgres"))
 
   (define package-ids-promise
     (fibers-delay
@@ -2265,8 +2264,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                 (make-resource-pool
                  (const channel-instances-conn)
                  1
-                 #:name "postgres"
-                 #:min-size 0)))
+                 #:name "postgres")))
 
           (unless existing-guix-revision-id
             (let* ((derivations-by-system
@@ -2842,8 +2840,6 @@ SKIP LOCKED")
        (fix-derivation-output-details-hash-encoding conn)
 
        (%thread-pool-default-timeout #f)
-
-       (resource-pool-retry-checkout-timeout 120)
 
        (add-hook! after-gc-hook
                   (lambda ()
