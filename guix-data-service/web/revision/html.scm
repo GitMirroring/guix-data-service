@@ -22,6 +22,7 @@
   #:use-module (texinfo)
   #:use-module (texinfo html)
   #:use-module (json)
+  #:use-module (guix-data-service database)
   #:use-module (guix-data-service model utils)
   #:use-module (guix-data-service web util)
   #:use-module (guix-data-service web html-utils)
@@ -2042,7 +2043,7 @@ figure {
                   (td
                    (dl
                     ,@(if
-                       (null? hash-algorithm)
+                       (NULL? hash-algorithm)
                        (append-map
                         (match-lambda
                           ((hash . nars)
