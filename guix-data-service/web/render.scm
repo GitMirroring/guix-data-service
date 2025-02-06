@@ -168,8 +168,7 @@
                              (vary . (accept)))))
         (if stream?
             (lambda (port)
-              (set-port-encoding! port "utf-8")
-              (setvbuf port 'block (expt 2 20))
+              (setvbuf port 'block (expt 2 16))
               (scm->json json port))
             (call-with-encoded-output-string
              "utf-8"
