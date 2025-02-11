@@ -2304,9 +2304,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                                  ignore-systems ignore-targets)
   (define call-with-utility-thread
     (let* ((thread-pool
-            (call-with-default-io-waiters
-             (lambda ()
-               (make-thread-pool parallelism))))
+            (make-thread-pool parallelism))
            (queued-channel
             ;; There might be high demand for this, so order the requests
             (spawn-queueing-fiber
@@ -2838,8 +2836,6 @@ SKIP LOCKED")
        ;; once on any given database, but is kept here just to make sure any
        ;; instances have the data updated.
        (fix-derivation-output-details-hash-encoding conn)
-
-       (%thread-pool-default-timeout #f)
 
        (add-hook! after-gc-hook
                   (lambda ()
