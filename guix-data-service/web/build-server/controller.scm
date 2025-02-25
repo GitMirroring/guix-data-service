@@ -22,6 +22,7 @@
   #:use-module (json)
   #:use-module (squee)
   #:use-module (fibers)
+  #:use-module (knots)
   #:use-module (knots resource-pool)
   #:use-module (prometheus)
   #:use-module (guix-data-service utils)
@@ -134,12 +135,12 @@
                   "exception in build event handler: ~A\n"
                   exn))
              (lambda ()
-               (with-throw-handler #t
+               (with-exception-handler
+                   (lambda (exn)
+                     (print-backtrace-and-exception/knots exn)
+                     (raise-exception exn))
                  (lambda ()
-                   (handler conn))
-                 (lambda _
-                   (display (backtrace) (current-error-port))
-                   (display "\n" (current-error-port)))))
+                   (handler conn))))
              #:unwind? #t))
          #:timeout #f))))
 

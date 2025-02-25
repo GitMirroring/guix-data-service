@@ -27,6 +27,7 @@
   #:use-module (guix narinfo)
   #:use-module ((guix build syscalls)
                 #:select (set-thread-name))
+  #:use-module (knots)
   #:use-module (guix-data-service utils)
   #:use-module (guix-data-service database)
   #:use-module (guix-data-service model build)
@@ -56,17 +57,18 @@
                     (member id build-server-ids))
             (when lookup-all-derivations?
               (simple-format #t "\nQuerying ~A\n" url)
-              (with-throw-handler #t
+              (with-exception-handler
+                  (lambda (exn)
+                    (simple-format
+                     (current-error-port)
+                     "exception in query-build-server ~A ~A\n"
+                     id url)
+                    (print-backtrace-and-exception/knots exn)
+                    (raise-exception exn))
                 (lambda ()
                   (fetch-narinfo-files conn id url revision-commits
                                        #:specific-outputs
-                                       outputs))
-                (lambda (key . args)
-                  (simple-format
-                   (current-error-port)
-                   "exception in query-build-server: ~A ~A\n"
-                   key args)
-                  (backtrace)))))))
+                                       outputs)))))))
        build-servers))))
 
 (define %narinfo-max-size
@@ -169,12 +171,15 @@
      (while #t
        (with-exception-handler
            (lambda (exn)
-             (simple-format
-              (current-error-port)
-              "exception in request substitute query thread: ~A\n"
-              exn))
+             #f)
          (lambda ()
-           (with-throw-handler #t
+           (with-exception-handler
+               (lambda (exn)
+                 (simple-format
+                  (current-error-port)
+                  "exception in request substitute query thread:\n")
+                 (print-backtrace-and-exception/knots exn)
+                 (raise-exception exn))
              (lambda ()
                (with-postgresql-connection
                 "request-substitute-query-thread"
@@ -200,9 +205,7 @@
                           conn
                           (list build-server-id)
                           #f
-                          outputs))))))))
-             (lambda _
-               (backtrace))))
+                          outputs))))))))))
          #:unwind? #t))))
 
   (call-with-new-thread

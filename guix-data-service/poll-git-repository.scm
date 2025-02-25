@@ -22,6 +22,7 @@
   #:use-module (srfi srfi-71)
   #:use-module (ice-9 threads)
   #:use-module (squee)
+  #:use-module (knots)
   #:use-module (git)
   #:use-module (guix git)
   #:use-module (guix channels)
@@ -57,11 +58,12 @@
                 (simple-format #t "exception when polling git repository (~A): ~A\n"
                                git-repository-id exn))
             (lambda ()
-              (with-throw-handler #t
+              (with-exception-handler
+                  (lambda (exn)
+                    (print-backtrace-and-exception/knots exn)
+                    (raise-exception exn))
                 (lambda ()
-                  (poll-git-repository conn git-repository-id))
-                (lambda _
-                  (backtrace))))
+                  (poll-git-repository conn git-repository-id))))
             #:unwind? #t)
 
           (and=>

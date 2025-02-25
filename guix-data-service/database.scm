@@ -180,8 +180,11 @@
 
 (define* (with-postgresql-connection name f #:key (statement-timeout #f))
   (let ((conn (open-postgresql-connection name statement-timeout)))
-    (with-throw-handler
-        #t
+    (with-exception-handler
+        (lambda (exn)
+          (pg-conn-finish conn)
+          (decrement-connection-gauge name)
+          (raise-exception exn))
       (lambda ()
         (call-with-values
             (lambda ()
@@ -191,10 +194,7 @@
 
             (decrement-connection-gauge name)
 
-            (apply values vals))))
-      (lambda (key . args)
-        (pg-conn-finish conn)
-        (decrement-connection-gauge name)))))
+            (apply values vals)))))))
 
 (define %postgresql-connection-parameters
   (make-parameter #f))
@@ -209,15 +209,20 @@
                                       #:key always-rollback?)
   (exec-query conn "BEGIN;")
 
-  (with-throw-handler #t
+  (with-exception-handler
+      (lambda (exn)
+        (with-exception-handler
+            (const #f)
+          (lambda ()
+            (exec-query conn "ROLLBACK;"))
+          #:unwind? #t)
+        (raise-exception exn))
     (lambda ()
       (let ((result (f conn)))
         (exec-query conn (if always-rollback?
                              "ROLLBACK;"
                              "COMMIT;"))
-        result))
-    (lambda (key . args)
-      (exec-query conn "ROLLBACK;"))))
+        result))))
 
 (define (check-test-database! conn)
   (match (exec-query conn "SELECT current_database()")
@@ -247,17 +252,22 @@
     (exec-query conn
                 "SELECT pg_advisory_lock($1)"
                 (list lock-number))
-    (with-throw-handler #t
+    (with-exception-handler
+        (lambda (exn)
+          (with-exception-handler
+              (const #f)
+            (lambda ()
+              (exec-query conn
+                          "SELECT pg_advisory_unlock($1)"
+                          (list lock-number)))
+            #:unwind? #t)
+          (raise-exception exn))
       (lambda ()
         (let ((result (f)))
           (exec-query conn
                       "SELECT pg_advisory_unlock($1)"
                       (list lock-number))
-          result))
-      (lambda (key . args)
-        (exec-query conn
-                    "SELECT pg_advisory_unlock($1)"
-                    (list lock-number))))))
+          result)))))
 
 (define (with-advisory-session-lock/log-time conn lock f)
   (simple-format #t "debug: Acquiring advisory session lock: ~A\n" lock)
