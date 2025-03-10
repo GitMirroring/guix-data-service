@@ -143,10 +143,7 @@
 (let ((opts (parse-options (cdr (program-arguments)))))
   (when (assq-ref opts 'repl)
     ((@@ (ice-9 top-repl) call-with-sigint)
-     (lambda ()
-       (with-postgresql-connection-per-thread
-        "repl"
-        start-repl)))
+     start-repl)
     (exit 0))
 
   (let ((repl-port (assoc-ref opts 'listen-repl)))
