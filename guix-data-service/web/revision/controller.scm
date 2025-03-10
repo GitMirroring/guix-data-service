@@ -1383,10 +1383,10 @@
                                             (build-server-count
                                              (length build-servers)))
                                        (cond
-                                        ((or (eq? hash-count 0)
-                                             (eq? build-server-count 1))
+                                        ((or (= hash-count 0)
+                                             (= build-server-count 1))
                                          "unknown")
-                                        ((eq? hash-count 1)
+                                        ((= hash-count 1)
                                          "matching")
                                         ((> hash-count 1)
                                          "not-matching")))))))

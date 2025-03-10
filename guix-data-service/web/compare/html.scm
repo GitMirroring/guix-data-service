@@ -250,7 +250,7 @@
                                      string<?)))
                                (map (lambda (lang index)
                                       `(tr
-                                        ,@(if (eq? index 0)
+                                        ,@(if (= index 0)
                                               `((td (@ (rowspan ,(length languages)))
                                                     ,(case change
                                                        ((new) "New")

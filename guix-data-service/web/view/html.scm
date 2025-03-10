@@ -725,7 +725,7 @@
                     ","
                     "\"" ,(or hash "") "\""
                     ")"
-                    ,@(if (eq? count-down 0)
+                    ,@(if (= count-down 0)
                           '()
                           '(",")))))
                derivation-outputs
@@ -763,7 +763,7 @@
                           ",")
                     "]"
                     ")"
-                    ,@(if (eq? count-down 0)
+                    ,@(if (= count-down 0)
                           '()
                           '(",")))))
                derivation-inputs
@@ -789,7 +789,7 @@
                        (a (@ (href ,source))
                           ,(display-store-item source))
                        "\""
-                       ,@(if (eq? count-down 0)
+                       ,@(if (= count-down 0)
                              '()
                              '(","))))
                derivation-sources
@@ -850,7 +850,7 @@
                          `(div "\""
                                ,(display-possible-store-item arg)
                                "\""
-                               ,@(if (eq? count-down 0)
+                               ,@(if (= count-down 0)
                                      '()
                                      '(","))))
                        args

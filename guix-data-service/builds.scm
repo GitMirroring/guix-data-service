@@ -418,7 +418,7 @@ WHERE derivation_output_details.path = $1"
         (http-request build-url)))
 
     (cond
-     ((eq? (response-code response) 200)
+     ((= (response-code response) 200)
       (json-string->scm
        (bytevector->string body "utf-8")))
      (else
@@ -439,7 +439,7 @@ WHERE derivation_output_details.path = $1"
                  (read-to-eof port))))
        (handler
         (cond
-         ((eq? (response-code response) 200)
+         ((= (response-code response) 200)
           (json-string->scm
            (bytevector->string response-body
                                "utf-8")))
@@ -475,7 +475,7 @@ WHERE derivation_output_details.path = $1"
                  (read-to-eof port))))
        (handler
         (cond
-         ((eq? (response-code response) 200)
+         ((= (response-code response) 200)
           (json-string->scm
            (bytevector->string response-body
                                "utf-8")))

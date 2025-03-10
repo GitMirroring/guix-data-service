@@ -677,7 +677,7 @@ SET CONSTRAINTS derivations_by_output_details_set_derivation_id_fkey DEFERRED")
 
         (let loop ((total-deleted 0))
           (let ((batch-deleted-count (delete-batch conn)))
-            (if (eq? 0 batch-deleted-count)
+            (if (= 0 batch-deleted-count)
                 (begin
                   (hash-clear! ignored-derivation-ids)
                   (let ((batch-deleted-count (delete-batch conn)))

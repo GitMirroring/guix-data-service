@@ -272,7 +272,7 @@
                              git-repositories)))
                     '())
               ,@(if (> (vector-length licenses) 0)
-                    `((dt ,(if (eq? (vector-length licenses) 1)
+                    `((dt ,(if (= (vector-length licenses) 1)
                                "License"
                                "Licenses"))
                       (dd (ul
@@ -2082,10 +2082,10 @@ figure {
                            (build-server-count
                             (length build-servers)))
                       (cond
-                       ((or (eq? hash-count 0)
-                            (eq? build-server-count 1))
+                       ((or (= hash-count 0)
+                            (= build-server-count 1))
                         "Unknown")
-                       ((eq? hash-count 1)
+                       ((= hash-count 1)
                         '(span (@ (class "text-success"))
                                "Matching"))
                        ((> hash-count 1)

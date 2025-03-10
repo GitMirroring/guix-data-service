@@ -172,7 +172,7 @@
           (simple-format #t "running command: ~A\n"
                          (string-join command))
           (let ((pid (spawn (%config 'sqitch) command)))
-            (unless (= 0 (status:exit-val (cdr (waitpid pid))))
+            (unless (= 0 (status:exit-val (cdr (waitpid pid)))) ;; TODO Don't use waitppid
               (simple-format
                (current-error-port)
                "error: sqitch command failed\n")
@@ -318,7 +318,7 @@
             (cond
              ((eq? #f val) NULL)
              ((string-null? val)
-              (if (eq? 1 (%PQgetisnull
+              (if (= 1 (%PQgetisnull
                           (squee/unwrap-result-ptr result-ptr) row-i col-i))
                   NULL
                   val))

@@ -37,7 +37,7 @@
  (lambda (conn)
    (let ((count
           (count-git-repositories-with-x-git-repo-header-values conn)))
-     (when (eq? count 0)
+     (when (= count 0)
        (display
         "\nerror: no git_repositories exist with a value for x_git_repo_header
 error: to match emails to repositories, the git_repositories entry must have

@@ -334,9 +334,9 @@ WHERE job_id = $1")
       "\n\n"
       (let ((running-jobs (hash-count (const #t) processes)))
         (cond
-         ((eq? running-jobs 0)
+         ((= running-jobs 0)
           "status: 0 running jobs")
-         ((eq? running-jobs 1)
+         ((= running-jobs 1)
           "status: 1 running job")
          (else
           (simple-format #f "status: ~A running jobs"
@@ -363,7 +363,7 @@ WHERE job_id = $1")
            (match (hash-ref processes pid)
              ((_ (id))
               (post-job id)
-              (unless (eq? status 0)
+              (unless (= status 0)
                 (simple-format (current-error-port)
                                "pid ~A (job: ~A) failed with status ~A\n"
                                pid id status)

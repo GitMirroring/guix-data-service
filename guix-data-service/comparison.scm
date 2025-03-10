@@ -61,7 +61,7 @@
   (define group-by-last-element
     (lambda (vals)
       (let ((groups (last vals)))
-        (cons (if (eq? (length groups) 2)
+        (cons (if (= (length groups) 2)
                   'common
                   (first groups))
               (drop-right vals 1)))))
