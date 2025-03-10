@@ -59,7 +59,7 @@
   #:use-module (guix serialization)
   #:use-module (guix build utils)
   #:use-module ((guix build syscalls)
-                #:select (set-thread-name free-disk-space))
+                #:select (free-disk-space))
   #:use-module (guix-data-service jobs)
   #:use-module (guix-data-service config)
   #:use-module (guix-data-service database)
