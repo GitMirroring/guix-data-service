@@ -97,7 +97,8 @@
             enqueue-load-new-guix-revision-job
             most-recent-n-load-new-guix-revision-jobs
 
-            fix-derivation))
+            fix-derivation
+            fix-derivation-source-file-nar))
 
 (define inferior-package-id
   (@@ (guix inferior) inferior-package-id))
@@ -1307,6 +1308,30 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                        input-derivations 1000)))))
 
                (fix-derivation-inputs conn drv))))))))
+   #:hz 0
+   #:parallelism 1))
+
+(define (fix-derivation-source-file-nar id)
+  (run-fibers
+   (lambda ()
+     (with-postgresql-connection
+      "fix"
+      (lambda (conn)
+        (let ((postgresql-connection-pool
+               (make-resource-pool
+                (const conn)
+                1
+                #:name "postgres")))
+          (match (exec-query
+                  conn
+                  "
+SELECT store_path FROM derivation_source_files WHERE id = $1"
+                  (list (number->string id)))
+            (((store-path))
+             (compute-and-update-derivation-source-file-nar
+              postgresql-connection-pool
+              id
+              store-path)))))))
    #:hz 0
    #:parallelism 1))
 
