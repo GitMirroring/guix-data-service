@@ -22,7 +22,7 @@
            #t)))
       #:always-rollback? #t))
 
-   (let* ((url "test-url")
+   (let* ((url "test-url6")
           (id (git-repository-url->git-repository-id conn url)))
      (with-postgresql-transaction
       conn

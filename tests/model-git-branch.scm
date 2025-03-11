@@ -16,7 +16,7 @@
      (with-postgresql-transaction
       conn
       (lambda (conn)
-        (let* ((url "test-url")
+        (let* ((url "test-url4")
                (git-repository-id
                 (git-repository-url->git-repository-id conn url)))
           (insert-git-branch-entry conn git-repository-id "master")

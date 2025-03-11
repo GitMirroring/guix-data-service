@@ -97,7 +97,7 @@
 
               (match (enqueue-load-new-guix-revision-job
                       conn
-                      (git-repository-url->git-repository-id conn "test-url")
+                      (git-repository-url->git-repository-id conn "test-url3")
                       "test-commit"
                       "test-source")
                 ((id)
