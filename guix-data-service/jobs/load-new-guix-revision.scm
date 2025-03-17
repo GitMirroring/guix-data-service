@@ -135,7 +135,24 @@
                #:on-exception on-exception))
             (raise-exception exn)))
     thunk
-    #:unwind? #t))
+    #:unwind? #t
+    #:unwind-for-type &missing-store-item-error))
+
+(define* (retry-on-missing-derivation-output thunk #:key on-exception)
+  (with-exception-handler
+      (lambda (exn)
+        (simple-format (current-error-port)
+                       "missing derivation output ~A ~A, retrying ~A\n"
+                       (missing-derivation-output-error-name exn)
+                       (missing-derivation-output-error-path exn)
+                       thunk)
+        (when on-exception (on-exception))
+        (retry-on-missing-store-item
+         thunk
+         #:on-exception on-exception))
+    thunk
+    #:unwind? #t
+    #:unwind-for-type &missing-derivation-output-error))
 
 (define (inferior-guix-systems inf)
   ;; The order shouldn't matter here, but bugs in Guix can lead to different
@@ -1182,6 +1199,32 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                 (values derivations
                         derivation-ids)))))))
 
+  (define (insert-input-derivations derivations)
+    (with-time-logging
+        (string-append
+         "insert-missing-derivations: ensure-input-derivations-exist ("
+         log-tag ")")
+      (let ((input-derivations
+             (vector-fold
+              (lambda (_ result drv)
+                (append! (map derivation-input-derivation
+                              (derivation-inputs drv))
+                         result))
+              '()
+              derivations)))
+        (unless (null? input-derivations)
+          ;; Ensure all the input derivations exist
+          (chunk-for-each!
+           (lambda (chunk)
+             (insert-missing-derivations
+              postgresql-connection-pool
+              call-with-utility-thread
+              derivation-ids-hash-table
+              chunk
+              #:log-tag log-tag))
+           1000
+           input-derivations)))))
+
   (let ((derivations
          derivation-ids
          (insert-derivations)))
@@ -1204,44 +1247,29 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                                          (derivation-outputs derivation)))
             derivation-ids
             derivations)))
-
-       (with-time-logging
-           (string-append
-            "insert-missing-derivations: ensure-input-derivations-exist ("
-            log-tag ")")
-         (let ((input-derivations
-                (vector-fold
-                 (lambda (_ result drv)
-                   (append! (map derivation-input-derivation
-                                 (derivation-inputs drv))
-                            result))
-                 '()
-                 derivations)))
-           (unless (null? input-derivations)
-             ;; Ensure all the input derivations exist
-             (chunk-for-each!
-              (lambda (chunk)
-                (insert-missing-derivations
-                 postgresql-connection-pool
-                 call-with-utility-thread
-                 derivation-ids-hash-table
-                 chunk
-                 #:log-tag log-tag))
-              1000
-              input-derivations)))))
+       (insert-input-derivations derivations))
 
       (simple-format
        (current-error-port)
        "debug: insert-missing-derivations: done parallel (~A)\n" log-tag)
-      (with-resource-from-pool postgresql-connection-pool conn
-        (with-time-logging
-            (simple-format
-             #f "insert-missing-derivations: inserting inputs for ~A derivations (~A)"
-             (vector-length derivations)
-             log-tag)
-          (insert-derivation-inputs conn
-                                    derivation-ids
-                                    derivations))))))
+      (retry-on-missing-derivation-output
+       (lambda ()
+         (with-resource-from-pool postgresql-connection-pool conn
+           (with-time-logging
+               (simple-format
+                #f "insert-missing-derivations: inserting inputs for ~A derivations (~A)"
+                (vector-length derivations)
+                log-tag)
+             (insert-derivation-inputs conn
+                                       derivation-ids
+                                       derivations))))
+       #:on-exception
+       (lambda ()
+         ;; If this has happened because derivations have been removed, it
+         ;; might be necessary to insert them in the database where they
+         ;; previously existed
+         (hash-clear! derivation-ids-hash-table)
+         (insert-input-derivations derivations))))))
 
 (define (fix-derivation file-name)
   (define (derivation-missing-inputs? conn drv-id)
