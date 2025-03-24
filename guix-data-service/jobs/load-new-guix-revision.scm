@@ -1686,9 +1686,8 @@ SELECT store_path FROM derivation_source_files WHERE id = $1"
             (match res
               ((inferior . inferior-store)
                (let* ((systems
-                       '("x86_64-linux"))
-                       ;; (inferior-eval '(@ (guix packages) %supported-systems)
-                       ;;                inferior))
+                       (inferior-eval '(@ (guix packages) %supported-systems)
+                                      inferior))
                       (ignored-systems
                        (lset-intersection string=?
                                           systems
