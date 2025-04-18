@@ -144,7 +144,7 @@
                        (missing-derivation-output-error-path exn)
                        thunk)
         (when on-exception (on-exception))
-        (retry-on-missing-store-item
+        (retry-on-missing-derivation-output
          thunk
          #:on-exception on-exception))
     thunk
