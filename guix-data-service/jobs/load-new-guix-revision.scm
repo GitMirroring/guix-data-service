@@ -1344,7 +1344,7 @@ SELECT 1 FROM derivation_source_file_nars WHERE derivation_source_file_id = $1"
                                   derivation-ids-hash-table
                                   chunk))
                                1000
-                               input-derivations 1000)))))
+                               input-derivations)))))
 
                        (fix-derivation-inputs conn drv))))))))))
        #:unwind? #t))
