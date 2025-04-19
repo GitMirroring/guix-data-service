@@ -19,6 +19,7 @@
   #:use-module (system foreign)
   #:use-module (ice-9 match)
   #:use-module (ice-9 threads)
+  #:use-module (ice-9 exceptions)
   #:use-module (squee)
   #:use-module (prometheus)
   #:use-module (guix-data-service config)
@@ -31,6 +32,7 @@
             open-postgresql-connection
             close-postgresql-connection
 
+            %postgresql-in-transaction?
             with-postgresql-transaction
 
             check-test-database!
@@ -205,8 +207,16 @@
 (define %postgresql-connections-name
   (make-parameter #f))
 
+(define %postgresql-in-transaction?
+  (make-parameter #f))
+
 (define* (with-postgresql-transaction conn f
                                       #:key always-rollback?)
+  (when (%postgresql-in-transaction?)
+    (raise-exception
+     (make-exception-with-message
+      "nested transaction detected")))
+
   (exec-query conn "BEGIN;")
 
   (with-exception-handler
@@ -219,7 +229,10 @@
         ;; TODO Include the stack in the exception via knots
         (raise-exception exn))
     (lambda ()
-      (let ((result (f conn)))
+      (let ((result
+             (parameterize
+                 ((%postgresql-in-transaction? #t))
+               (f conn))))
         (exec-query conn (if always-rollback?
                              "ROLLBACK;"
                              "COMMIT;"))
