@@ -3047,12 +3047,6 @@ SKIP LOCKED")
 
        (exec-query conn "BEGIN")
 
-       ;; (spawn-fiber
-       ;;  (lambda ()
-       ;;    (while #t
-       ;;      (sleep (* 60 5))
-       ;;      (profile-heap))))
-
        (spawn-fiber
         (lambda ()
           (while (perform-operation
